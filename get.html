@@ -1,0 +1,19 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحميل النجار الذكي</title>
+<body style="font-family:system-ui,sans-serif;background:#f7f1e6;color:#3b2b18;padding:28px 20px;text-align:center">
+<h2 style="margin:10px 0 4px">النجار الذكي</h2>
+<p style="color:#7a6a52;margin:0 0 22px">تطبيق قائمة القطع — أندرويد</p>
+<p id="msg" style="margin:0 0 18px">جاري تجهيز الملف…</p>
+<a id="dl" style="display:none;padding:16px 26px;background:#6b4423;color:#fff;border-radius:14px;font-size:20px;font-weight:700;text-decoration:none" download="najjar-alkhashab.apk">تحميل التطبيق (APK)</a>
+<p style="color:#8a7554;font-size:14px;margin-top:26px">إذا ظهر تحذير من المتصفح، اختر «تنزيل» ثم افتح الملف واسمح بالتثبيت من هذا المصدر.</p>
+<script>
+fetch('apk.b64').then(function(r){return r.text()}).then(function(t){
+  var bin=atob(t.replace(/\s/g,''));
+  var u8=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  var url=URL.createObjectURL(new Blob([u8],{type:'application/vnd.android.package-archive'}));
+  var a=document.getElementById('dl'); a.href=url; a.style.display='inline-block';
+  document.getElementById('msg').textContent='الملف جاهز ('+(Math.round(u8.length/104857.6)/10)+' ميجا) — اضغط للتحميل';
+}).catch(function(e){document.getElementById('msg').textContent='تعذر تجهيز الملف — تحقق من الإنترنت وأعد تحميل الصفحة'});
+</script>
