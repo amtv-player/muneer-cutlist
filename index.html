@@ -435,6 +435,14 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .sheetsize .szpresets button{flex:1;min-width:90px;padding:10px 8px;font-size:14px;font-weight:600;border:2px solid var(--band);border-radius:10px;background:#fffdf7;color:var(--ink);font-family:inherit}
 .sheetsize .szpresets button.on{background:var(--band);color:#fff}
 
+/* boards table */
+.bhead,.brow{display:grid;grid-template-columns:1fr 1fr 1fr 0.7fr 34px;gap:6px;align-items:center}
+.bhead{font-size:12px;color:#8a7554;font-weight:700;padding:0 2px 4px}
+.brow input{padding:11px 6px;font-size:16px;font-weight:700;text-align:center;border:2px solid var(--band);border-radius:10px;background:#fffdf7;font-family:inherit;color:var(--ink);width:100%;min-width:0}
+.brow .bx{border:none;background:transparent;font-size:18px;color:#a08c6c;padding:0}
+.badd{width:100%;margin-top:8px;padding:11px;border:2px dashed var(--band);border-radius:10px;background:transparent;color:#6b4423;font-weight:700;font-size:15px;font-family:inherit}
+.startbtn{margin:14px 0 6px;font-size:20px;padding:18px}
+
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -478,21 +486,20 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 
       
       <div class="card sheetsize" id="sheetCard">
-        <div class="card-title">مقاس اللوح الأساسي</div>
-        <div class="hint" style="margin:0 0 8px">اللوح اللي بتقص منه. كل الحساب والتوزيع على هالمقاس.</div>
-        <div class="szrow">
-          <label class="szfld"><span>الطول سم</span><input type="number" id="szL" inputmode="decimal" step="0.1" min="20"></label>
-          <span class="szx">×</span>
-          <label class="szfld"><span>العرض سم</span><input type="number" id="szW" inputmode="decimal" step="0.1" min="20"></label>
-        </div>
+        <div class="card-title">ألواح القص</div>
+        <div class="hint" style="margin:0 0 8px">كل لوح بمقاسه ولونه وكميته. الحساب بيوزع القطع على كل الألواح اللي هنا.</div>
+        <div class="bhead"><span>الطول</span><span>العرض</span><span>اللون</span><span>العدد</span><span></span></div>
+        <div id="boardRows"></div>
+        <button type="button" class="badd" id="boardAdd">+ أضف لوح</button>
         <div class="szpresets" id="szPresets">
           <button type="button" data-sz="280,210">280 × 210</button>
           <button type="button" data-sz="210,280">210 × 280</button>
           <button type="button" data-sz="244,122">244 × 122</button>
         </div>
-      </div>
-
+      
       <div class="grid" id="pieceGrid"></div>
+
+      <button type="button" class="btn primary wide startbtn" id="btnStart">ابدأ — احسب القائمة ◀</button>
       <datalist id="colorList"></datalist>
       <datalist id="nameList"></datalist>
     </div>
@@ -2360,13 +2367,55 @@ function setSheetSize(L, W) {
   if (currentTab === 'result') renderResult();
 }
 
+function renderBoards() {
+  var j = job(), box = $('boardRows');
+  if (!box) return;
+  if (!Array.isArray(j.stocks) || !j.stocks.length) j.stocks = [{ id: uid(), L: j.settings.sheetW || 210, W: j.settings.sheetH || 280, qty: 10, color: '' }];
+  box.innerHTML = '';
+  j.stocks.forEach(function (st, idx) {
+    var row = el('div', 'brow');
+    var mk = function (val, ph, numeric, step) {
+      var i = el('input'); i.type = numeric ? 'number' : 'text';
+      if (numeric) { i.inputMode = 'decimal'; i.step = step || '0.1'; i.min = '1'; }
+      i.value = val === undefined || val === null ? '' : val;
+      if (ph) i.placeholder = ph;
+      return i;
+    };
+    var L = mk(st.L), W = mk(st.W), C = mk(st.color || '', 'اللون', false), Q = mk(st.qty, '1', true, '1');
+    Q.step = '1'; Q.min = '1';
+    var commit = function () {
+      var l = parseFloat(L.value), w = parseFloat(W.value), q = parseInt(Q.value, 10);
+      if (!(l > 0) || !(w > 0)) { toast('اكتب طول وعرض اللوح'); return; }
+      st.L = l; st.W = w; st.qty = q > 0 ? q : 1; st.color = (C.value || '').trim();
+      if (idx === 0) { j.settings.sheetW = l; j.settings.sheetH = w; }
+      save(); renderHeader(); renderBoards();
+      if (currentTab === 'result') renderResult();
+    };
+    [L, W, C, Q].forEach(function (i) { i.addEventListener('change', commit); });
+    var del = el('button', 'bx', '✕'); del.type = 'button';
+    del.addEventListener('click', function () {
+      if (j.stocks.length < 2) { toast('خلي لوح واحد على الأقل'); return; }
+      j.stocks = j.stocks.filter(function (x) { return x.id !== st.id; });
+      save(); renderBoards(); renderHeader();
+      if (currentTab === 'result') renderResult();
+    });
+    row.appendChild(L); row.appendChild(W); row.appendChild(C); row.appendChild(Q); row.appendChild(del);
+    box.appendChild(row);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#szPresets button'), function (b) {
+    var p = (b.getAttribute('data-sz') || '').split(',');
+    var s0 = j.stocks[0] || {};
+    b.classList.toggle('on', parseFloat(p[0]) === s0.L && parseFloat(p[1]) === s0.W);
+  });
+}
+
 function renderAll() {
   renderHeader();
   renderPieces();
   renderBacks();
   renderSettings();
   renderDatalists();
-  renderSheetBox();
+  renderBoards();
   if (currentTab === 'result') renderResult();
   if (currentTab === 'jobs') renderJobs();
 }
@@ -2467,6 +2516,25 @@ function init() {
     $('bkL').value = ''; $('bkW').value = ''; $('bkQty').value = '1';
     save(); renderBacks(); renderHeader();
   });
+  if ($('boardAdd')) {
+    $('boardAdd').addEventListener('click', function () {
+      var j = job(), s0 = j.stocks[0] || { L: 210, W: 280, color: '' };
+      j.stocks.push({ id: uid(), L: s0.L, W: s0.W, qty: 1, color: '' });
+      save(); renderBoards();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#szPresets button'), function (b) {
+      b.addEventListener('click', function () {
+        var p = (b.getAttribute('data-sz') || '').split(',');
+        var j = job();
+        if (!j.stocks.length) j.stocks = [{ id: uid(), L: 210, W: 280, qty: 10, color: '' }];
+        j.stocks[0].L = parseFloat(p[0]); j.stocks[0].W = parseFloat(p[1]);
+        j.settings.sheetW = j.stocks[0].L; j.settings.sheetH = j.stocks[0].W;
+        save(); renderBoards(); renderHeader();
+        if (currentTab === 'result') renderResult();
+      });
+    });
+  }
+  if ($('btnStart')) $('btnStart').addEventListener('click', function () { showTab('result'); window.scrollTo(0, 0); });
   if ($('szL')) {
     ['szL', 'szW'].forEach(function (id) {
       $(id).addEventListener('change', function () {
