@@ -443,6 +443,12 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .badd{width:100%;margin-top:8px;padding:11px;border:2px dashed var(--band);border-radius:10px;background:transparent;color:#6b4423;font-weight:700;font-size:15px;font-family:inherit}
 .startbtn{margin:14px 0 6px;font-size:20px;padding:18px}
 
+.optrow{display:flex;align-items:center;gap:10px;margin-top:10px}
+.optlbl{font-size:13px;font-weight:700;color:#7a6a52;min-width:86px}
+.optrow .seg{display:flex;gap:6px;flex:1}
+.optrow .seg button{flex:1;padding:10px 6px;font-size:15px;font-weight:700;border:2px solid var(--band);border-radius:10px;background:#fffdf7;color:var(--ink);font-family:inherit}
+.optrow .seg button.on{background:var(--band);color:#fff}
+
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -491,6 +497,12 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
         <div class="bhead"><span>الطول</span><span>العرض</span><span>اللون</span><span>العدد</span><span></span></div>
         <div id="boardRows"></div>
         <button type="button" class="badd" id="boardAdd">+ أضف لوح</button>
+        <div class="optrow"><span class="optlbl">اتجاه اللوح</span>
+          <div class="seg" id="orientSeg"><button type="button" data-o="L">طولي</button><button type="button" data-o="W">عرضي</button></div>
+        </div>
+        <div class="optrow"><span class="optlbl">اللوح فيه رسمة</span>
+          <div class="seg" id="patternSeg"><button type="button" data-p="0">بدون رسمة</button><button type="button" data-p="1">فيه رسمة</button></div>
+        </div>
         <div class="szpresets" id="szPresets">
           <button type="button" data-sz="280,210">280 × 210</button>
           <button type="button" data-sz="210,280">210 × 280</button>
@@ -1246,10 +1258,12 @@ function renderDatalists() {
 }
 
 /* ================= packing ================= */
+var PATTERN = false;
 function orients(p, ignoreGrain) {
   if (!ignoreGrain) {
     if (p.grain === 'length') return [{ w: p.W, h: p.L }];
     if (p.grain === 'width') return [{ w: p.L, h: p.W }];
+    if (PATTERN) return [{ w: p.W, h: p.L }];
   }
   return [{ w: p.W, h: p.L }, { w: p.L, h: p.W }];
 }
@@ -1570,7 +1584,11 @@ function placeInLeftovers(pieces, leftovers, S) {
 
 function computeJob(j) {
   var S = j.settings;
+  PATTERN = !!S.pattern;
   var stocks = (j.stocks && j.stocks.length) ? j.stocks : [{ L: S.sheetW, W: S.sheetH, qty: 99 }];
+  if (S.orient === 'W') {
+    stocks = stocks.map(function (st) { return Object.assign({}, st, { L: st.W, W: st.L }); });
+  }
   var groups = {}, order = [];
   var allPieces = j.pieces.filter(function (p) { return p.on !== false; }).concat((j.backs || []).map(function (b) {
     return { id: b.id, name: 'ظهر', L: b.L, W: b.W, qty: b.qty, thick: 3, color: b.color || '', grain: 'none', edges: {}, isBack: true };
@@ -2516,6 +2534,30 @@ function init() {
     $('bkL').value = ''; $('bkW').value = ''; $('bkQty').value = '1';
     save(); renderBacks(); renderHeader();
   });
+  if ($('orientSeg')) {
+    var paintOrient = function () {
+      var s = job().settings;
+      Array.prototype.forEach.call(document.querySelectorAll('#orientSeg button'), function (b) {
+        b.classList.toggle('on', (b.getAttribute('data-o') || 'L') === (s.orient || 'L'));
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('#patternSeg button'), function (b) {
+        b.classList.toggle('on', (b.getAttribute('data-p') === '1') === !!s.pattern);
+      });
+    };
+    paintOrient();
+    Array.prototype.forEach.call(document.querySelectorAll('#orientSeg button'), function (b) {
+      b.addEventListener('click', function () {
+        var j = job(); j.settings.orient = b.getAttribute('data-o') || 'L'; save(); paintOrient(); renderHeader();
+        if (currentTab === 'result') renderResult();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#patternSeg button'), function (b) {
+      b.addEventListener('click', function () {
+        var j = job(); j.settings.pattern = b.getAttribute('data-p') === '1'; save(); paintOrient();
+        if (currentTab === 'result') renderResult();
+      });
+    });
+  }
   if ($('boardAdd')) {
     $('boardAdd').addEventListener('click', function () {
       var j = job(), s0 = j.stocks[0] || { L: 210, W: 280, color: '' };
