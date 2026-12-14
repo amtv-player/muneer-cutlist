@@ -690,6 +690,7 @@ function showTab(name) {
 }
 
 /* ---------------- piece grid (table entry) ---------------- */
+var AR_NUM = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 var EDGE_NAMES = { front: 'أمامي', back: 'خلفي', left: 'يسار', right: 'يمين' };
 var EDGE_ORDER = ['front', 'back', 'left', 'right'];
 var openRow = null;          // id of the row whose panel is open
@@ -800,7 +801,6 @@ function cellInput(p, f, i, cls) {
       p.updated = Date.now();
       save(); renderHeader();
     }
-    draft = { L: '', W: '', qty: '' };
   });
   inp.addEventListener('focus', function () { clearTimeout(advTimer); showKeypad(true); });
   inp.addEventListener('blur', function () { setTimeout(function () { if (!document.activeElement || !document.activeElement.classList.contains('cellinput')) showKeypad(false); }, 220); });
@@ -972,7 +972,8 @@ function renderHeader() {
   $('hdrJob').textContent = j.name || 'وظيفة جديدة';
   var pieces = j.pieces.reduce(function (a, p) { return a + p.qty; }, 0);
   var s = j.settings;
-  $('hdrMeta').textContent = 'لوح ' + s.sheetW + '×' + s.sheetH + ' سم · منشار ' + s.kerf + ' مم · تنظيف ' + n1(s.trim) + ' سم · ' + pieces + ' قطعة';
+  var st = (j.stocks && j.stocks[0]) ? (j.stocks[0].L + '×' + j.stocks[0].W) : (s.sheetW + '×' + s.sheetH);
+  $('hdrMeta').textContent = 'لوح ' + st + ' سم · منشار ' + s.kerf + ' مم · تنظيف ' + n1(s.trim) + ' سم · ' + pieces + ' قطعة';
 }
 
 /* ---------------- jobs ---------------- */
@@ -2001,6 +2002,10 @@ function init() {
   renderGrid();
   registerSW();
   checkUpdate();
+
+  Array.prototype.forEach.call(document.querySelectorAll('.tabbar .tb'), function (b) {
+    b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); });
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll('#keypad button[data-k]'), function (b) {
     b.addEventListener('click', function () { keypadKey(b.getAttribute('data-k')); });
