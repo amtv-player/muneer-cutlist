@@ -418,6 +418,14 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .sheet .p .plabel.small i{font-size:9px}
 .sheet .off .offlbl i{font-style:normal;font-weight:700;font-size:9.5px;color:#6b5636;font-variant-numeric:tabular-nums}
 
+/* ---------- layout variants ---------- */
+.varbar{background:#fbf5e8;border:1px solid #e6d5b4;border-radius:12px;padding:10px;margin:10px 0}
+.varlabel{font-size:12px;font-weight:700;color:#7d6a52;margin-bottom:6px}
+.varchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.varchip{border:1.5px solid #d9c6a2;background:#fff;border-radius:20px;padding:7px 11px;font-size:12px;font-weight:700;color:#6b5636;font-family:inherit}
+.varchip.on{background:var(--band);border-color:var(--band);color:#fff}
+.varbar .btn{width:100%}
+
 </style>
 
 </head>
@@ -1242,10 +1250,10 @@ function metrics(sheetPieces, uw, uh) {
 }
 
 /* ---- قص متقدم: توزيع حر بقصّات مستقيمة (guillotine) ---- */
-function packAdvancedCore(insts, S, ignoreGrain, orderIdx, preferRot) {
+function packAdvancedCore(insts, S, ignoreGrain, orderIdx, preferRot, perm) {
   var kerf = S.kerf / 10, trim = S.trim;
   var uw = S.sheetW - 2 * trim, uh = S.sheetH - 2 * trim;
-  var list = insts.slice().sort(ORDERS[orderIdx]);
+  var list = perm ? perm.map(function (i) { return insts[i]; }) : insts.slice().sort(ORDERS[orderIdx]);
   var sheets = [];
 
   function newSheet() { var s = { pieces: [], free: [{ x: trim, y: trim, w: uw, h: uh }] }; sheets.push(s); return s; }
@@ -1304,10 +1312,10 @@ function packAdvancedCore(insts, S, ignoreGrain, orderIdx, preferRot) {
 }
 
 /* ---- قص مبسط: شرائح بعرض ثابت بطول اللوح، والقطع الصغيرة تنزل بفراغ الشريحة ---- */
-function packSimpleCore(insts, S, ignoreGrain, orderIdx) {
+function packSimpleCore(insts, S, ignoreGrain, orderIdx, perm) {
   var kerf = S.kerf / 10, trim = S.trim;
   var uw = S.sheetW - 2 * trim, uh = S.sheetH - 2 * trim;
-  var list = insts.slice().sort(ORDERS[orderIdx]).map(function (it) {
+  var list = (perm ? perm.map(function (i) { return insts[i]; }) : insts.slice().sort(ORDERS[orderIdx])).map(function (it) {
     var o = orients(it.p, ignoreGrain)[0];
     if (o.w > uw + 1e-9 || o.h > uh + 1e-9) {
       var alt = orients(it.p, ignoreGrain)[1];
@@ -1370,30 +1378,108 @@ function totalWaste(res) {
   return res.length ? w / res.length : 0;
 }
 
+function layoutSimilarity(res) {
+  if (!res.length) return 0;
+  var total = 0;
+  res.forEach(function (sh) {
+    var areas = sh.pieces.map(function (p) { return p.w * p.h; });
+    if (areas.length < 2) return;
+    var mean = areas.reduce(function (a, b) { return a + b; }, 0) / areas.length;
+    if (!mean) return;
+    var dev = areas.reduce(function (a, b) { return a + Math.abs(b - mean); }, 0) / areas.length;
+    total += dev / mean;
+  });
+  return total / res.length;
+}
+
 function betterPack(a, b) {
   if (!b) return true;
   if (a.length !== b.length) return a.length < b.length;
   return totalWaste(a) < totalWaste(b) - 1e-9;
 }
 
-function packAdvanced(insts, S, ignoreGrain) {
-  var best = null;
+function seededPerms(n, count) {
+  var out = [];
+  var seed = 12345;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  for (var c = 0; c < count; c++) {
+    var p = [];
+    for (var i = 0; i < n; i++) p.push(i);
+    for (var i2 = n - 1; i2 > 0; i2--) {
+      var j = Math.floor(rnd() * (i2 + 1));
+      var t = p[i2]; p[i2] = p[j]; p[j] = t;
+    }
+    out.push(p);
+  }
+  return out;
+}
+
+function packAdvancedAll(insts, S, ignoreGrain) {
+  var list = [];
+  var seen = {};
   for (var oi = 0; oi < ORDERS.length; oi++) {
     for (var pr = 0; pr < 2; pr++) {
       var r = packAdvancedCore(insts, S, ignoreGrain, oi, pr === 1);
-      if (betterPack(r, best)) best = r;
+      var sig = r.length + ':' + totalWaste(r).toFixed(1) + ':' + r.map(function (sh) {
+        return sh.pieces.map(function (x) { return x.num; }).join('-');
+      }).join('|');
+      if (seen[sig]) continue;
+      seen[sig] = 1;
+      list.push(r);
     }
   }
-  return best || [];
+  seededPerms(insts.length, 6).forEach(function (perm) {
+    var r2 = packAdvancedCore(insts, S, ignoreGrain, 0, false, perm);
+    var sig2 = r2.length + ':' + totalWaste(r2).toFixed(1) + ':' + r2.map(function (sh) {
+      return sh.pieces.map(function (x) { return x.num; }).join('-');
+    }).join('|');
+    if (seen[sig2]) return;
+    seen[sig2] = 1;
+    list.push(r2);
+  });
+  list.sort(function (a, b) {
+    if (a.length !== b.length) return a.length - b.length;
+    var dw = totalWaste(a) - totalWaste(b);
+    if (Math.abs(dw) > 0.6) return dw;
+    return layoutSimilarity(a) - layoutSimilarity(b);
+  });
+  return list.length ? list : [[]];
+}
+
+function packAdvanced(insts, S, ignoreGrain) {
+  return packAdvancedAll(insts, S, ignoreGrain)[0];
+}
+
+function packSimpleAll(insts, S, ignoreGrain) {
+  var list = [];
+  var seen = {};
+  for (var oi = 0; oi < ORDERS.length; oi++) {
+    var r = packSimpleCore(insts, S, ignoreGrain, oi);
+    var sig = r.length + ':' + totalWaste(r).toFixed(1);
+    if (seen[sig]) continue;
+    seen[sig] = 1;
+    list.push(r);
+  }
+  seededPerms(insts.length, 6).forEach(function (perm) {
+    var r2 = packSimpleCore(insts, S, ignoreGrain, 0, perm);
+    var sig2 = r2.length + ':' + totalWaste(r2).toFixed(1) + ':' + r2.map(function (sh) {
+      return sh.pieces.map(function (x) { return x.num + ':' + x.x + ':' + x.y; }).join('-');
+    }).join('|');
+    if (seen[sig2]) return;
+    seen[sig2] = 1;
+    list.push(r2);
+  });
+  list.sort(function (a, b) {
+    if (a.length !== b.length) return a.length - b.length;
+    var dw = totalWaste(a) - totalWaste(b);
+    if (Math.abs(dw) > 0.6) return dw;
+    return layoutSimilarity(a) - layoutSimilarity(b);
+  });
+  return list.length ? list : [[]];
 }
 
 function packSimple(insts, S, ignoreGrain) {
-  var best = null;
-  for (var oi = 0; oi < ORDERS.length; oi++) {
-    var r = packSimpleCore(insts, S, ignoreGrain, oi);
-    if (betterPack(r, best)) best = r;
-  }
-  return best || [];
+  return packSimpleAll(insts, S, ignoreGrain)[0];
 }
 
 function packGroup(pieces, S, mode, ignoreGrain, stock) {
@@ -1402,6 +1488,14 @@ function packGroup(pieces, S, mode, ignoreGrain, stock) {
   insts.forEach(function (it) { it.num = num++; });
   var Sx = stock ? Object.assign({}, S, { sheetW: stock.L, sheetH: stock.W }) : S;
   return mode === 'advanced' ? packAdvanced(insts, Sx, ignoreGrain) : packSimple(insts, Sx, ignoreGrain);
+}
+
+function packCandidates(pieces, S, mode, stock) {
+  var insts = buildInstances(pieces);
+  var num = 1;
+  insts.forEach(function (it) { it.num = num++; });
+  var Sx = stock ? Object.assign({}, S, { sheetW: stock.L, sheetH: stock.W }) : S;
+  return mode === 'advanced' ? packAdvancedAll(insts, Sx, false) : packSimpleAll(insts, Sx, false);
 }
 
 /* ================= job math ================= */
@@ -1457,16 +1551,20 @@ function computeJob(j) {
     if (!groups[key]) { groups[key] = []; order.push(key); }
     groups[key].push(p);
   });
+
   var out = {
     groups: [], totalBoards: 0, altBoards: 0, totalTape: 0, totalPieces: 0,
-    totalArea: 0, colorCount: order.length, wastePct: 0, shortStock: [], mode: S.mode
+    totalArea: 0, colorCount: order.length, wastePct: 0, shortStock: [], mode: S.mode,
+    variants: [], variant: 0, variantCount: 1, backs: [], leftoverUse: []
   };
-  out.leftoverUse = [];
+
+  var built = [];
   order.forEach(function (key) {
     var pieces = groups[key];
     var c = key.split('|')[1];
     var thick = parseFloat(key.split('|')[0]);
     var mode = S.mode;
+
     var los = (j.leftovers || []).filter(function (lo) {
       return n1(lo.thick || S.thick) === n1(thick) && ((lo.color || '').trim() || 'بدون لون') === c;
     });
@@ -1474,19 +1572,24 @@ function computeJob(j) {
     if (loRes.placed.length) {
       out.leftoverUse.push({ color: c, thick: thick, pieces: loRes.placed.length, sheets: loRes.usedCount });
       pieces = loRes.remaining;
-      if (!pieces.length) { out.groups.push({ color: c, thick: thick, isBack: false, pieces: [], sheets: [], boards: 0, stock: { L: S.sheetW, W: S.sheetH }, altBoards: 0, freeBoards: 0, tape: 0, count: 0, area: 0, wastePct: 0, usable: 1, fromLeftovers: loRes.placed.length }); return; }
     }
+    if (!pieces.length) {
+      built.push({ color: c, thick: thick, isBack: false, pieces: [], cands: [[]], stock: stocks[0], tape: 0, count: 0, area: 0, usable: 1, altBoards: 0, freeBoards: 0, fromLeftovers: loRes.placed.length });
+      return;
+    }
+
     var best = null;
     stocks.forEach(function (st) {
-      var sheets = packGroup(pieces, S, mode, false, st);
-      var material = sheets.length * st.L * st.W;
+      var cands = packCandidates(pieces, S, mode, st);
+      var material = cands[0].length * st.L * st.W;
       var score = material;
-      if (st.qty && sheets.length > st.qty) score += 1e9;
-      if (!best || score < best.score) best = { stock: st, sheets: sheets, score: score };
+      if (st.qty && cands[0].length > st.qty) score += 1e9;
+      if (!best || score < best.score) best = { stock: st, cands: cands, score: score };
     });
-    var st = best.stock, sheets = best.sheets;
-    if (st.qty && sheets.length > st.qty) {
-      out.shortStock.push(c + ' ' + n1(thick) + ' مم: بدك ' + sheets.length + ' لوح من ' + st.L + '×' + st.W + ' وعندك ' + st.qty);
+    var st = best.stock;
+    var cands = best.cands;
+    if (st.qty && cands[0].length > st.qty) {
+      out.shortStock.push(c + ' ' + n1(thick) + ' مم: بدك ' + cands[0].length + ' لوح من ' + st.L + '×' + st.W + ' وعندك ' + st.qty);
     }
     var alt = packGroup(pieces, S, mode === 'simple' ? 'advanced' : 'simple', false, st);
     var free = packGroup(pieces, S, mode, true, st);
@@ -1497,27 +1600,52 @@ function computeJob(j) {
       area += p.L * p.W * p.qty / 10000;
     });
     var usable = Math.max(0, (st.L - 2 * S.trim)) * Math.max(0, (st.W - 2 * S.trim)) / 10000;
-    var groupWaste = sheets.length ? Math.max(0, (1 - area / (sheets.length * usable)) * 100) : 0;
-    out.groups.push({
-      color: c, thick: thick, isBack: !!(pieces[0] && pieces[0].isBack), pieces: pieces, sheets: sheets, boards: sheets.length, stock: st,
-      altBoards: alt.length, freeBoards: free.length, tape: tape, count: count, area: area,
-      wastePct: groupWaste, usable: usable
+    built.push({
+      color: c, thick: thick, isBack: !!(pieces[0] && pieces[0].isBack), pieces: pieces,
+      cands: cands, stock: st, altBoards: alt.length, freeBoards: free.length,
+      tape: tape, count: count, area: area, usable: usable
     });
-    out.totalBoards += sheets.length;
-    out.altBoards += alt.length;
-    out.totalTape += tape;
-    out.totalPieces += count;
-    out.totalArea += area;
   });
+
+  // variants: index i takes the i-th (or last) candidate of every group
+  var maxC = 1;
+  built.forEach(function (g) { maxC = Math.max(maxC, g.cands.length); });
+  maxC = Math.min(maxC, 6);
+
+  for (var v = 0; v < maxC; v++) {
+    var gs = [], boards = 0, areaAll = 0, usableAll = 0, tapeAll = 0, countAll = 0;
+    built.forEach(function (g) {
+      var sheets = g.cands[Math.min(v, g.cands.length - 1)] || [];
+      var usable = g.usable;
+      var gWaste = sheets.length ? Math.max(0, (1 - g.area / (sheets.length * usable)) * 100) : 0;
+      var copy = Object.assign({}, g, { sheets: sheets, boards: sheets.length, wastePct: gWaste });
+      delete copy.cands;
+      gs.push(copy);
+      if (!g.isBack) {
+        boards += sheets.length;
+        areaAll += g.area;
+        usableAll += usable * sheets.length;
+        tapeAll += g.tape;
+        countAll += g.count;
+      }
+    });
+    out.variants.push({ groups: gs, boards: boards, wastePct: usableAll ? Math.max(0, (1 - areaAll / usableAll) * 100) : 0, tape: tapeAll, pieces: countAll, area: areaAll });
+  }
+  out.variantCount = out.variants.length;
+  out.variant = Math.min(Math.max(0, S.variant || 0), out.variantCount - 1);
+
+  var chosen = out.variants[out.variant] || { groups: [], boards: 0, wastePct: 0, tape: 0, pieces: 0, area: 0 };
+  out.groups = chosen.groups;
   out.backs = out.groups.filter(function (g) { return g.isBack; });
   out.groups = out.groups.filter(function (g) { return !g.isBack; });
   out.backBoards = out.backs.reduce(function (a, g) { return a + g.boards; }, 0);
   out.backArea = out.backs.reduce(function (a, g) { return a + g.area; }, 0);
   out.totalBoards = out.groups.reduce(function (a, g) { return a + g.boards; }, 0);
-  out.altBoards = out.groups.reduce(function (a, g) { return a + g.altBoards; }, 0);
+  out.altBoards = out.groups.reduce(function (a, g) { return a + (g.altBoards || 0); }, 0);
   out.totalTape = out.groups.reduce(function (a, g) { return a + g.tape; }, 0);
   out.totalPieces = out.groups.reduce(function (a, g) { return a + g.count; }, 0);
   out.totalArea = out.groups.reduce(function (a, g) { return a + g.area; }, 0);
+
   out.byThick = [];
   var tmap = {};
   out.groups.forEach(function (g) {
@@ -1526,6 +1654,7 @@ function computeJob(j) {
     tmap[k].boards += g.boards; tmap[k].area += g.area; tmap[k].pieces += g.count; tmap[k].usable += g.usable * g.boards;
   });
   out.byThick.sort(function (a, b) { return b.thick - a.thick; });
+
   var usableTotal = 0;
   out.groups.forEach(function (g) { usableTotal += g.usable * g.boards; });
   out.wastePct = usableTotal ? Math.max(0, (1 - out.totalArea / usableTotal) * 100) : 0;
@@ -1565,6 +1694,31 @@ function renderResult() {
   sum.appendChild(cell('مساحة القطع', n1(R.totalArea), 'م²'));
   sum.appendChild(cell('الهدر (فراغ الألواح)', n1(R.wastePct), '%'));
   sec1.appendChild(sum);
+
+  if (R.variantCount > 1) {
+    var vb = el('div', 'varbar');
+    vb.appendChild(el('div', 'varlabel', 'ترتيب القص:'));
+    var chips = el('div', 'varchips');
+    R.variants.forEach(function (vv, i) {
+      var chip = el('button', 'varchip' + (i === R.variant ? ' on' : ''), (i + 1) + ') ' + vv.boards + ' لوح · هدر ' + n1(vv.wastePct) + '%');
+      chip.type = 'button';
+      chip.addEventListener('click', function () {
+        setSetting('variant', i);
+        renderResult();
+      });
+      chips.appendChild(chip);
+    });
+    vb.appendChild(chips);
+    var nb = el('button', 'btn primary small', 'ترتيب آخر ◀');
+    nb.type = 'button';
+    nb.addEventListener('click', function () {
+      setSetting('variant', (R.variant + 1) % R.variantCount);
+      renderResult();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    vb.appendChild(nb);
+    sec1.appendChild(vb);
+  }
 
   var cmp = el('div', 'note-box');
   cmp.innerHTML = '<b>مقارنة الطرق:</b> قص مبسط = ' + (S.mode === 'simple' ? R.totalBoards : R.altBoards) + ' لوح · قص متقدم = ' + (S.mode === 'advanced' ? R.totalBoards : R.altBoards) + ' لوح. المخططات تحت محسوبة بـ<b>' + modeName + '</b>.';
