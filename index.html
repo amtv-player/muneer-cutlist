@@ -1988,6 +1988,8 @@ function sheetReason(s, S, group, colorCount) {
   return 'ما بقي قطعة بمقاس يناسب الفراغ.';
 }
 
+var SIZE_COLORS = ['#f7e7b0', '#d9ead3', '#f4cfcf', '#cfe2f3', '#e4d7f2', '#fce0c4', '#cfe8e4', '#e9eec9', '#f7d6e6', '#e6ddc4'];
+
 function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
   var wrap = el('div', 'sheetwrap');
   var stk = stock || { L: S.sheetW, W: S.sheetH };
@@ -1999,8 +2001,16 @@ function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
   var W = stk.L, H = stk.W;
   function pct(v, total) { return (v / total * 100) + '%'; }
 
+  var sizeMap = {}, sizeIdx = 0;
+  ((group && group.pieces) || []).forEach(function (pp) {
+    var k = n1(pp.L) + 'x' + n1(pp.W);
+    if (!(k in sizeMap)) { sizeMap[k] = sizeIdx++; }
+  });
+
   s.pieces.forEach(function (pc, i) {
-    var d = el('div', 'p' + (i % 2 ? ' odd' : ''));
+    var d = el('div', 'p');
+    var sk = pc.p ? (n1(pc.p.L) + 'x' + n1(pc.p.W)) : '';
+    if (sk && sk in sizeMap) d.style.background = SIZE_COLORS[sizeMap[sk] % SIZE_COLORS.length];
     d.style.left = pct(pc.x, W);
     d.style.top = pct(pc.y, H);
     d.style.width = pct(pc.w, W);
