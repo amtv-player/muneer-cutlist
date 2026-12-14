@@ -426,6 +426,15 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .varchip.on{background:var(--band);border-color:var(--band);color:#fff}
 .varbar .btn{width:100%}
 
+/* main board size */
+.sheetsize .szrow{display:flex;align-items:flex-end;gap:10px}
+.sheetsize .szfld{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;color:#7a6a52;font-weight:600}
+.sheetsize .szfld input{padding:14px 10px;font-size:20px;font-weight:700;text-align:center;border:2px solid var(--band);border-radius:12px;background:#fffdf7;font-family:inherit;color:var(--ink);width:100%}
+.sheetsize .szx{font-size:22px;font-weight:700;color:#8a7554;padding-bottom:12px}
+.sheetsize .szpresets{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.sheetsize .szpresets button{flex:1;min-width:90px;padding:10px 8px;font-size:14px;font-weight:600;border:2px solid var(--band);border-radius:10px;background:#fffdf7;color:var(--ink);font-family:inherit}
+.sheetsize .szpresets button.on{background:var(--band);color:#fff}
+
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -468,6 +477,21 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
       </div>
 
       
+      <div class="card sheetsize" id="sheetCard">
+        <div class="card-title">مقاس اللوح الأساسي</div>
+        <div class="hint" style="margin:0 0 8px">اللوح اللي بتقص منه. كل الحساب والتوزيع على هالمقاس.</div>
+        <div class="szrow">
+          <label class="szfld"><span>الطول سم</span><input type="number" id="szL" inputmode="decimal" step="0.1" min="20"></label>
+          <span class="szx">×</span>
+          <label class="szfld"><span>العرض سم</span><input type="number" id="szW" inputmode="decimal" step="0.1" min="20"></label>
+        </div>
+        <div class="szpresets" id="szPresets">
+          <button type="button" data-sz="280,210">280 × 210</button>
+          <button type="button" data-sz="210,280">210 × 280</button>
+          <button type="button" data-sz="244,122">244 × 122</button>
+        </div>
+      </div>
+
       <div class="grid" id="pieceGrid"></div>
       <datalist id="colorList"></datalist>
       <datalist id="nameList"></datalist>
@@ -2314,12 +2338,35 @@ function seedDemo() {
 }
 
 /* ================= init ================= */
+function renderSheetBox() {
+  var j = job(), st = (j.stocks && j.stocks[0]) || { L: 280, W: 210 };
+  var l = $('szL'), w = $('szW');
+  if (!l || !w) return;
+  if (document.activeElement !== l) l.value = st.L;
+  if (document.activeElement !== w) w.value = st.W;
+  Array.prototype.forEach.call(document.querySelectorAll('#szPresets button'), function (b) {
+    var p = (b.getAttribute('data-sz') || '').split(',');
+    b.classList.toggle('on', parseFloat(p[0]) === st.L && parseFloat(p[1]) === st.W);
+  });
+}
+
+function setSheetSize(L, W) {
+  if (!(L > 0) || !(W > 0)) { toast('اكتب طول وعرض اللوح'); return; }
+  var j = job();
+  if (!Array.isArray(j.stocks) || !j.stocks.length) j.stocks = [{ id: uid(), L: L, W: W, qty: 10 }];
+  j.stocks[0].L = L; j.stocks[0].W = W;
+  j.settings.sheetW = L; j.settings.sheetH = W;
+  save(); renderSheetBox(); renderHeader();
+  if (currentTab === 'result') renderResult();
+}
+
 function renderAll() {
   renderHeader();
   renderPieces();
   renderBacks();
   renderSettings();
   renderDatalists();
+  renderSheetBox();
   if (currentTab === 'result') renderResult();
   if (currentTab === 'jobs') renderJobs();
 }
@@ -2420,6 +2467,19 @@ function init() {
     $('bkL').value = ''; $('bkW').value = ''; $('bkQty').value = '1';
     save(); renderBacks(); renderHeader();
   });
+  if ($('szL')) {
+    ['szL', 'szW'].forEach(function (id) {
+      $(id).addEventListener('change', function () {
+        setSheetSize(parseFloat($('szL').value), parseFloat($('szW').value));
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#szPresets button'), function (b) {
+      b.addEventListener('click', function () {
+        var p = (b.getAttribute('data-sz') || '').split(',');
+        setSheetSize(parseFloat(p[0]), parseFloat(p[1]));
+      });
+    });
+  }
   $('stAdd').addEventListener('click', function () {
     var L = parseFloat($('stL').value), W = parseFloat($('stW').value), q = parseInt($('stQty').value, 10) || 1;
     if (!(L > 0) || !(W > 0)) { toast('اكتب طول وعرض اللوح'); return; }
