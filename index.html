@@ -428,6 +428,11 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 
 </style>
 
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="قائمة القطع">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%236b4423'/%3E%3Crect x='40' y='40' width='112' height='112' rx='8' fill='%23e8d7b6'/%3E%3Crect x='40' y='40' width='112' height='14' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 <body>
 
@@ -2317,10 +2322,34 @@ function renderAll() {
 
 function init() {
   load();
+  var isDemo = false;
   try {
     var q = location.search;
-    if (q.indexOf('demo=1') >= 0) seedDemo();
+    isDemo = q.indexOf('demo=1') >= 0;
+    if (isDemo) seedDemo();
   } catch (e) {}
+
+  // افتح دائمًا على وظيفة فاضية، والوظيفة السابقة تنحفظ بالمحفوظات
+  if (!isDemo) {
+    try {
+      var cur = job();
+      if (cur && ((cur.pieces && cur.pieces.length) || (cur.backs && cur.backs.length) || (cur.leftovers && cur.leftovers.length))) {
+        if (!cur.name || cur.name === 'وظيفة جديدة') {
+          var d = new Date(cur.updated || Date.now());
+          var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+          cur.name = 'وظيفة ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+        }
+        var nj = makeJob('وظيفة جديدة');
+        store.jobs.push(nj);
+        store.activeId = nj.id;
+        save();
+      }
+    } catch (e) {}
+  }
+
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+  window.addEventListener('pagehide', save);
+  window.addEventListener('blur', save);
   renderGrid();
   registerSW();
   checkUpdate();
@@ -2451,4 +2480,4 @@ else init();
 
 </script>
 </body>
-</html>
+  </html>
