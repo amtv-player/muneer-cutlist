@@ -395,6 +395,23 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .donebtn{flex:0 0 auto;padding:8px 14px}
 .cellinput{font-size:17px}
 
+/* ---------- quick line ---------- */
+.quick{display:flex;gap:8px;margin-bottom:6px}
+.quick input{flex:1;padding:14px 12px;font-size:18px;font-weight:600;border:2px solid var(--band);border-radius:12px;background:#fffdf7;font-family:inherit;color:var(--ink);text-align:center}
+.quick input::placeholder{font-weight:500;font-size:14px;color:#a99a80}
+.qbtn{border:none;background:linear-gradient(180deg,#7a5230,#6b4423);color:#fff;border-radius:12px;padding:0 18px;font-weight:700;font-size:15px}
+.qhint{font-size:11px;color:#9a8a70;text-align:center;margin-bottom:10px;line-height:1.5}
+
+/* ---------- labels sheet ---------- */
+.labels{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.lbl{display:flex;gap:8px;align-items:flex-start;border:1.5px dashed #b59a72;border-radius:10px;padding:8px;background:#fffdf7;min-height:64px}
+.lnum{flex:0 0 auto;min-width:26px;height:26px;border-radius:7px;background:var(--band);color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.lbody{min-width:0}
+.lname{font-weight:700;font-size:13px;color:#3b2a1a;line-height:1.25}
+.ldim{font-size:12px;color:#5b4326;font-variant-numeric:tabular-nums}
+.ledge,.lcol{font-size:10.5px;color:#7d6a52;line-height:1.3}
+.capture .labels{grid-template-columns:repeat(3,1fr)}
+
 </style>
 
 </head>
@@ -430,6 +447,13 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
           </select>
         </label>
       </div>
+
+      <div class="quick">
+        <input type="text" id="quickLine" inputmode="decimal" enterkeyhint="done" autocomplete="off"
+               placeholder="اكتب المقاس كله: 196.4 50 3">
+        <button type="button" class="qbtn" id="quickAdd">أضف</button>
+      </div>
+      <div class="qhint" id="quickHint">الطول ثم العرض ثم العدد، بينهم مسافة — وبعدها ✓ على الكيبورد بينزل صف جديد</div>
 
       <div class="grid" id="pieceGrid"></div>
       <datalist id="colorList"></datalist>
@@ -525,6 +549,18 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
     </div>
 
     <div class="card">
+      <div class="card-title">بقايا ألواح عندي</div>
+      <div class="hint" style="margin:0 0 8px">قطع ناقصة بالورشة — التطبيق بيستعملها أول قبل ما يحسب لوح جديد. اللون والسماكة بياخدهم من الافتراضي فوق بتبويب القطع.</div>
+      <div id="leftoverList"></div>
+      <div class="hw-add">
+        <input type="number" id="loL" placeholder="طول سم" step="0.1" min="1" inputmode="decimal">
+        <input type="number" id="loW" placeholder="عرض سم" step="0.1" min="1" inputmode="decimal">
+        <input type="number" id="loQty" placeholder="العدد" step="1" min="1" inputmode="numeric" value="1">
+        <button class="btn" id="loAdd">أضف</button>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="card-title">خيارات العرض</div>
       <label class="switch"><input type="checkbox" id="sLabels" checked><span>أسماء القطع على اللوح</span></label>
       <label class="switch"><input type="checkbox" id="sOneSheet"><span>لوح واحد فقط (نشوف شو يشيل)</span></label>
@@ -588,6 +624,7 @@ function load() {
   store.names = store.names || [];
   store.jobs.forEach(function (j) {
     if (!Array.isArray(j.backs)) j.backs = [];
+    if (!Array.isArray(j.leftovers)) j.leftovers = [];
     if (!Array.isArray(j.stocks) || !j.stocks.length) {
       var s0 = j.settings || DEFAULTS;
       j.stocks = [{ id: uid(), L: s0.sheetW || 210, W: s0.sheetH || 280, qty: 10 }];
@@ -604,7 +641,7 @@ function makeJob(name) {
     id: uid(), name: name || 'وظيفة جديدة', created: Date.now(), updated: Date.now(),
     settings: Object.assign({}, DEFAULTS),
     stocks: DEFAULT_STOCKS.map(function (x) { return { id: uid(), L: x.L, W: x.W, qty: x.qty }; }),
-    pieces: [], backs: [], hardware: defaultHardware()
+    pieces: [], backs: [], leftovers: [], hardware: defaultHardware()
   };
 }
 
@@ -1082,6 +1119,30 @@ function renderBacks() {
   });
 }
 
+function renderLeftovers() {
+  var j = job();
+  var box = $('leftoverList');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!j.leftovers.length) {
+    box.appendChild(el('div', 'empty', 'ما في بقايا مسجّلة.'));
+  }
+  j.leftovers.forEach(function (lo) {
+    var row = el('div', 'hwrow');
+    row.appendChild(el('div', 'n', n1(lo.L) + ' × ' + n1(lo.W) + ' سم · ' + n1(lo.thick || 18) + ' مم · ' + esc(lo.color || 'بدون لون')));
+    var q = el('input'); q.type = 'number'; q.value = lo.qty; q.min = 0; q.step = 1;
+    q.className = 'hw-qty'; q.inputMode = 'numeric';
+    q.addEventListener('change', function () { lo.qty = parseInt(q.value, 10) || 0; save(); });
+    var del = el('button', 'iconbtn', '✕'); del.type = 'button';
+    del.addEventListener('click', function () {
+      j.leftovers = j.leftovers.filter(function (x) { return x.id !== lo.id; });
+      save(); renderLeftovers();
+    });
+    row.appendChild(q); row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+
 function renderStocks() {
   var j = job();
   var box = $('stockList');
@@ -1347,6 +1408,36 @@ function bandedLengthCm(p) {
   return L;
 }
 
+function fitsLeftover(p, lo, S) {
+  var t = 2 * S.trim;
+  var ok = function (w, h) { return w <= lo.L - t + 1e-9 && h <= lo.W - t + 1e-9; };
+  if (p.grain === 'length') return ok(p.W, p.L);
+  if (p.grain === 'width') return ok(p.L, p.W);
+  return ok(p.W, p.L) || ok(p.L, p.W);
+}
+
+function placeInLeftovers(pieces, leftovers, S) {
+  var remaining = pieces.slice();
+  var placed = [];
+  var usedCount = 0;
+  (leftovers || []).forEach(function (lo) {
+    for (var k = 0; k < (lo.qty || 1); k++) {
+      if (!remaining.length) break;
+      var pool = remaining.filter(function (p) { return fitsLeftover(p, lo, S); });
+      if (!pool.length) continue;
+      var insts = pool.map(function (p, i) { return { p: p, num: i }; });
+      var sheets = packAdvanced(insts, Object.assign({}, S, { sheetW: lo.L, sheetH: lo.W }), false);
+      if (!sheets.length) continue;
+      var usedIdx = sheets[0].pieces.map(function (x) { return x.num; });
+      if (!usedIdx.length) continue;
+      usedIdx.forEach(function (i) { placed.push({ piece: pool[i], leftover: lo }); });
+      remaining = remaining.filter(function (p) { return pool.indexOf(p) < 0 || usedIdx.indexOf(pool.indexOf(p)) < 0; });
+      usedCount++;
+    }
+  });
+  return { remaining: remaining, placed: placed, usedCount: usedCount };
+}
+
 function computeJob(j) {
   var S = j.settings;
   var stocks = (j.stocks && j.stocks.length) ? j.stocks : [{ L: S.sheetW, W: S.sheetH, qty: 99 }];
@@ -1364,11 +1455,21 @@ function computeJob(j) {
     groups: [], totalBoards: 0, altBoards: 0, totalTape: 0, totalPieces: 0,
     totalArea: 0, colorCount: order.length, wastePct: 0, shortStock: [], mode: S.mode
   };
+  out.leftoverUse = [];
   order.forEach(function (key) {
     var pieces = groups[key];
     var c = key.split('|')[1];
     var thick = parseFloat(key.split('|')[0]);
     var mode = S.mode;
+    var los = (j.leftovers || []).filter(function (lo) {
+      return n1(lo.thick || S.thick) === n1(thick) && ((lo.color || '').trim() || 'بدون لون') === c;
+    });
+    var loRes = placeInLeftovers(pieces, los, S);
+    if (loRes.placed.length) {
+      out.leftoverUse.push({ color: c, thick: thick, pieces: loRes.placed.length, sheets: loRes.usedCount });
+      pieces = loRes.remaining;
+      if (!pieces.length) { out.groups.push({ color: c, thick: thick, isBack: false, pieces: [], sheets: [], boards: 0, stock: { L: S.sheetW, W: S.sheetH }, altBoards: 0, freeBoards: 0, tape: 0, count: 0, area: 0, wastePct: 0, usable: 1, fromLeftovers: loRes.placed.length }); return; }
+    }
     var best = null;
     stocks.forEach(function (st) {
       var sheets = packGroup(pieces, S, mode, false, st);
@@ -1463,6 +1564,13 @@ function renderResult() {
   cmp.innerHTML = '<b>مقارنة الطرق:</b> قص مبسط = ' + (S.mode === 'simple' ? R.totalBoards : R.altBoards) + ' لوح · قص متقدم = ' + (S.mode === 'advanced' ? R.totalBoards : R.altBoards) + ' لوح. المخططات تحت محسوبة بـ<b>' + modeName + '</b>.';
   sec1.appendChild(cmp);
 
+  if (R.leftoverUse && R.leftoverUse.length) {
+    var lu = el('div', 'note-box');
+    lu.innerHTML = '<b>من البقايا:</b> ' + R.leftoverUse.map(function (x) {
+      return esc(x.color) + ' ' + n1(x.thick) + ' مم: ' + x.pieces + ' قطعة على ' + x.sheets + ' بقية';
+    }).join(' · ') + ' — ما انحسب لها لوح جديد.';
+    sec1.appendChild(lu);
+  }
   if (R.backs.length) {
     var bsum = el('div', 'note-box');
     bsum.innerHTML = '<b>الظهر (3 مم):</b> ' + R.backs.map(function (g) {
@@ -1565,8 +1673,38 @@ function renderResult() {
   });
   out.appendChild(sec4);
 
+  /* --- labels --- */
+  var secNo0 = 4;
+  var labelItems = [];
+  R.groups.forEach(function (g) {
+    g.sheets.forEach(function (sh) {
+      sh.pieces.forEach(function (pc) { labelItems.push({ num: pc.num, p: pc.p, color: g.color, thick: g.thick }); });
+    });
+  });
+  if (labelItems.length) {
+    secNo0++;
+    var secL = el('div', 'doc-sec');
+    secL.appendChild(el('h3', null, AR_NUM[secNo0] + '. ملصقات القطع'));
+    secL.appendChild(el('div', 'settings-line', 'ملصق لكل قطعة: الرقم مثل ما هو على اللوح، الاسم والمقاس والحرف. اطبعها ولسّقها على القطع.'));
+    var lg = el('div', 'labels');
+    labelItems.sort(function (a, b) { return a.num - b.num; }).forEach(function (it) {
+      var lb = el('div', 'lbl');
+      lb.appendChild(el('div', 'lnum', String(it.num)));
+      var body = el('div', 'lbody');
+      body.appendChild(el('div', 'lname', esc(it.p.name || 'قطعة')));
+      body.appendChild(el('div', 'ldim', n1(it.p.L) + ' × ' + n1(it.p.W) + ' سم'));
+      body.appendChild(el('div', 'ledge', 'حرف: ' + bandLabel(it.p.edges)));
+      body.appendChild(el('div', 'lcol', esc(it.color) + ' · ' + n1(it.thick) + ' مم' + (it.p.grain && it.p.grain !== 'none' ? ' · عرق ' + (it.p.grain === 'length' ? 'طول' : 'عرض') : '')));
+      lb.appendChild(body);
+      lg.appendChild(lb);
+    });
+    secL.appendChild(lg);
+    out.appendChild(secL);
+    var labelsNo = secNo0;
+  }
+
   /* --- back panels --- */
-  var secNo = 4;
+  var secNo = (typeof labelsNo !== 'undefined' && labelsNo) ? labelsNo : 4;
   if (R.backs.length) {
     secNo++;
     var secB = el('div', 'doc-sec');
@@ -2014,6 +2152,31 @@ function init() {
 
   $('kNext').addEventListener('click', function () { nextCell(); });
 
+  var ql = $('quickLine');
+  var addQuick = function () {
+    var raw = (ql.value || '').replace(/,/g, '.');
+    var nums = (raw.match(/\d+(\.\d+)?/g) || []).map(parseFloat);
+    if (nums.length < 2) { toast('اكتب الطول والعرض'); return; }
+    var d = defs();
+    var j = job();
+    var q = nums.length > 2 ? Math.max(1, Math.round(nums[2])) : 1;
+    j.pieces.push({
+      id: uid(), name: '', L: nums[0], W: nums[1], qty: q, thick: d.thick, color: d.color,
+      grain: d.grain, edges: { front: false, back: false, left: false, right: false }, on: true
+    });
+    if (d.color && store.colors.indexOf(d.color) < 0) store.colors.push(d.color);
+    j.lastColor = d.color;
+    save(); renderDatalists(); renderGrid(); renderHeader();
+    ql.value = '';
+    ql.focus();
+  };
+  if (ql) {
+    ql.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); addQuick(); }
+    });
+    $('quickAdd').addEventListener('click', addQuick);
+  }
+
   ['defColor', 'defThick', 'defGrain'].forEach(function (id) {
     var n = $(id);
     if (n) n.addEventListener('change', function () {
@@ -2030,6 +2193,14 @@ function init() {
   });
   $('sLabels').addEventListener('change', function () { setSetting('labels', this.checked); if (currentTab === 'result') renderResult(); });
   $('sOneSheet').addEventListener('change', function () { setSetting('oneSheet', this.checked); if (currentTab === 'result') renderResult(); });
+  $('loAdd').addEventListener('click', function () {
+    var L = parseFloat($('loL').value), W = parseFloat($('loW').value), q = parseInt($('loQty').value, 10) || 1;
+    if (!(L > 0) || !(W > 0)) { toast('اكتب طول وعرض البقية'); return; }
+    var d = defs();
+    job().leftovers.push({ id: uid(), L: L, W: W, qty: q, color: d.color, thick: d.thick });
+    $('loL').value = ''; $('loW').value = ''; $('loQty').value = '1';
+    save(); renderLeftovers();
+  });
   $('bkAdd').addEventListener('click', function () {
     var L = parseFloat($('bkL').value), W = parseFloat($('bkW').value), q = parseInt($('bkQty').value, 10) || 1;
     if (!(L > 0) || !(W > 0)) { toast('اكتب طول وعرض الظهر'); return; }
