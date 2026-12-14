@@ -875,79 +875,35 @@ function buildInstances(pieces) {
   return out;
 }
 
-/* قص مبسط: شرائح بعرض ثابت تمتد على طول اللوح، ثم تقطيع بالأطوال */
-function packSimple(insts, S, ignoreGrain) {
-  var kerf = S.kerf / 10, trim = S.trim;
-  var uw = S.sheetW - 2 * trim, uh = S.sheetH - 2 * trim;
-  var items = insts.map(function (it) {
-    var o = orients(it.p, ignoreGrain)[0];
-    if (o.w > uw + 1e-9 || o.h > uh + 1e-9) {
-      var alt = orients(it.p, ignoreGrain)[1];
-      if (alt) o = alt;
-    }
-    return { it: it, w: o.w, h: o.h };
-  });
-  var groups = {};
-  items.forEach(function (o) {
-    var k = Math.round(o.h * 10) / 10;
-    (groups[k] = groups[k] || []).push(o);
-  });
-  var strips = [];
-  Object.keys(groups).map(Number).sort(function (a, b) { return b - a; }).forEach(function (h) {
-    var list = groups[h].sort(function (a, b) { return b.w - a.w; });
-    var cur = null, x = 0;
-    list.forEach(function (o) {
-      if (!cur || x + o.w > uw + 1e-9) {
-        cur = { h: h, items: [], used: 0 };
-        strips.push(cur);
-        x = 0;
-      }
-      o.x = x; o.strip = cur;
-      cur.items.push(o);
-      cur.used = x + o.w;
-      x += o.w + kerf;
-    });
-  });
-  strips.sort(function (a, b) { return b.h - a.h; });
-  var sheets = [];
-  strips.forEach(function (st) {
-    var best = null;
-    sheets.forEach(function (s) {
-      var free = uh - s.usedH;
-      if (st.h <= free + 1e-9 && (!best || free < best.free)) best = { s: s, free: free };
-    });
-    var target = best ? best.s : null;
-    if (!target) { target = { strips: [], usedH: 0 }; sheets.push(target); }
-    st.y = target.usedH ? target.usedH + kerf : 0;
-    target.strips.push(st);
-    target.usedH = st.y + st.h;
-  });
-  return sheets.map(function (s) {
-    var pieces = [];
-    s.strips.sort(function (a, b) { return a.y - b.y; });
-    s.strips.forEach(function (st) {
-      st.items.forEach(function (o) {
-        pieces.push({ num: o.it.num, x: trim + o.x, y: trim + st.y, w: o.w, h: o.h, p: o.it.p });
-      });
-    });
-    return { pieces: pieces, usedH: s.usedH, strips: s.strips, trim: trim, uw: uw, uh: uh };
-  });
+function areaOf(p) { return p.L * p.W; }
+
+var ORDERS = [
+  function (a, b) { return areaOf(b.p) - areaOf(a.p); },
+  function (a, b) { return Math.max(b.p.L, b.p.W) - Math.max(a.p.L, a.p.W); },
+  function (a, b) { return Math.min(b.p.L, b.p.W) - Math.min(a.p.L, a.p.W); },
+  function (a, b) { return b.p.L - a.p.L || b.p.W - a.p.W; },
+  function (a, b) { return b.p.W - a.p.W || b.p.L - a.p.L; }
+];
+
+function metrics(sheetPieces, uw, uh) {
+  var used = 0;
+  sheetPieces.forEach(function (p) { used += p.w * p.h; });
+  var area = uw * uh;
+  return { used: used, area: area, wastePct: area > 0 ? Math.max(0, (1 - used / area) * 100) : 0 };
 }
 
-/* قص متقدم: توزيع حر (قصّات مستقيمة) بأقل هدر */
-function packAdvanced(insts, S, ignoreGrain) {
+/* ---- قص متقدم: توزيع حر بقصّات مستقيمة (guillotine) ---- */
+function packAdvancedCore(insts, S, ignoreGrain, orderIdx, preferRot) {
   var kerf = S.kerf / 10, trim = S.trim;
   var uw = S.sheetW - 2 * trim, uh = S.sheetH - 2 * trim;
-  var items = insts.slice().sort(function (a, b) {
-    var aa = a.p.L * a.p.W, bb = b.p.L * b.p.W;
-    if (Math.abs(aa - bb) > 1e-9) return bb - aa;
-    return Math.max(b.p.L, b.p.W) - Math.max(a.p.L, a.p.W);
-  });
+  var list = insts.slice().sort(ORDERS[orderIdx]);
   var sheets = [];
+
   function newSheet() { var s = { pieces: [], free: [{ x: trim, y: trim, w: uw, h: uh }] }; sheets.push(s); return s; }
 
-  items.forEach(function (it) {
+  list.forEach(function (it) {
     var opts = orients(it.p, ignoreGrain);
+    if (opts.length === 2 && preferRot) opts = [opts[1], opts[0]];
     var best = null;
     for (var si = 0; si < sheets.length; si++) {
       var fr = sheets[si].free;
@@ -958,9 +914,8 @@ function packAdvanced(insts, S, ignoreGrain) {
           if (o.w <= r.w + 1e-9 && o.h <= r.h + 1e-9) {
             var s1 = Math.min(r.w - o.w, r.h - o.h);
             var l1 = Math.max(r.w - o.w, r.h - o.h);
-            if (!best || s1 < best.s1 - 1e-9 || (Math.abs(s1 - best.s1) < 1e-9 && l1 < best.l1)) {
-              best = { si: si, ri: ri, w: o.w, h: o.h, s1: s1, l1: l1 };
-            }
+            var score = s1 * 1000 + l1 + oi * 0.5;
+            if (!best || score < best.score) best = { si: si, ri: ri, w: o.w, h: o.h, score: score };
           }
         }
       }
@@ -988,13 +943,108 @@ function packAdvanced(insts, S, ignoreGrain) {
       if (rw > 0.5) sh.free.push({ x: rect.x + w + kerf, y: rect.y, w: rw, h: h });
     }
   });
+
   return sheets.map(function (s) {
-    var best = null;
+    var bestFree = null;
     s.free.forEach(function (r) {
-      if (!best || Math.min(r.w, r.h) > Math.min(best.w, best.h)) best = r;
+      if (!bestFree || Math.min(r.w, r.h) > Math.min(bestFree.w, bestFree.h)) bestFree = r;
     });
-    return { pieces: s.pieces, free: s.free, bestFree: best, trim: trim, uw: uw, uh: uh };
+    var m = metrics(s.pieces, uw, uh);
+    return { pieces: s.pieces, free: s.free, bestFree: bestFree, trim: trim, uw: uw, uh: uh, used: m.used, wastePct: m.wastePct };
   });
+}
+
+/* ---- قص مبسط: شرائح بعرض ثابت بطول اللوح، والقطع الصغيرة تنزل بفراغ الشريحة ---- */
+function packSimpleCore(insts, S, ignoreGrain, orderIdx) {
+  var kerf = S.kerf / 10, trim = S.trim;
+  var uw = S.sheetW - 2 * trim, uh = S.sheetH - 2 * trim;
+  var list = insts.slice().sort(ORDERS[orderIdx]).map(function (it) {
+    var o = orients(it.p, ignoreGrain)[0];
+    if (o.w > uw + 1e-9 || o.h > uh + 1e-9) {
+      var alt = orients(it.p, ignoreGrain)[1];
+      if (alt && alt.w <= uw + 1e-9 && alt.h <= uh + 1e-9) o = alt;
+    }
+    return { it: it, w: o.w, h: o.h };
+  });
+  var sheets = [];
+
+  function newSheet() { var s = { strips: [], usedH: 0 }; sheets.push(s); return s; }
+
+  list.forEach(function (o) {
+    var best = null;
+    sheets.forEach(function (s) {
+      s.strips.forEach(function (st) {
+        if (o.h <= st.h + 1e-9 && st.usedW + o.w <= uw + 1e-9) {
+          var score = (st.h - o.h) * 100 + (uw - st.usedW - o.w);
+          if (!best || score < best.score) best = { st: st, score: score };
+        }
+      });
+    });
+    if (best) {
+      o.x = best.st.usedW; o.strip = best.st;
+      best.st.items.push(o); best.st.usedW += o.w + kerf;
+      return;
+    }
+    // open a new strip: sheet with the least free height that still fits (best fit)
+    var target = null;
+    sheets.forEach(function (s) {
+      var free = uh - s.usedH;
+      if (free + 1e-9 >= o.h) {
+        if (!target || free < target.free) target = { s: s, free: free };
+      }
+    });
+    if (!target) { var ns = newSheet(); target = { s: ns, free: uh }; }
+    var st = { h: o.h, items: [], usedW: 0, y: target.s.usedH };
+    target.s.strips.push(st);
+    target.s.usedH = st.y + o.h;
+    o.x = 0; o.strip = st;
+    st.items.push(o); st.usedW = o.w + kerf;
+  });
+
+  return sheets.map(function (s) {
+    var pieces = [];
+    s.strips.forEach(function (st) {
+      st.items.forEach(function (o) {
+        pieces.push({ num: o.it.num, x: trim + o.x, y: trim + st.y, w: o.w, h: st.h, ph: o.h, p: o.it.p });
+      });
+    });
+    var m = metrics(pieces.map(function (p) { return { w: p.w, h: p.ph }; }), uw, uh);
+    var freeH = uh - s.usedH;
+    var off = freeH > 3 ? { x: trim, y: trim + s.usedH, w: uw, h: freeH } : null;
+    return { pieces: pieces, strips: s.strips, trim: trim, uw: uw, uh: uh, usedH: s.usedH, bestFree: off, used: m.used, wastePct: m.wastePct };
+  });
+}
+
+function totalWaste(res) {
+  var w = 0;
+  res.forEach(function (s) { w += s.wastePct; });
+  return res.length ? w / res.length : 0;
+}
+
+function betterPack(a, b) {
+  if (!b) return true;
+  if (a.length !== b.length) return a.length < b.length;
+  return totalWaste(a) < totalWaste(b) - 1e-9;
+}
+
+function packAdvanced(insts, S, ignoreGrain) {
+  var best = null;
+  for (var oi = 0; oi < ORDERS.length; oi++) {
+    for (var pr = 0; pr < 2; pr++) {
+      var r = packAdvancedCore(insts, S, ignoreGrain, oi, pr === 1);
+      if (betterPack(r, best)) best = r;
+    }
+  }
+  return best || [];
+}
+
+function packSimple(insts, S, ignoreGrain) {
+  var best = null;
+  for (var oi = 0; oi < ORDERS.length; oi++) {
+    var r = packSimpleCore(insts, S, ignoreGrain, oi);
+    if (betterPack(r, best)) best = r;
+  }
+  return best || [];
 }
 
 function packGroup(pieces, S, mode, ignoreGrain) {
@@ -1022,7 +1072,7 @@ function computeJob(j) {
     if (!groups[c]) { groups[c] = []; order.push(c); }
     groups[c].push(p);
   });
-  var out = { groups: [], totalBoards: 0, altBoards: 0, totalTape: 0, totalPieces: 0, totalArea: 0, colorCount: order.length };
+  var out = { groups: [], totalBoards: 0, altBoards: 0, totalTape: 0, totalPieces: 0, totalArea: 0, colorCount: order.length, wastePct: 0 };
   order.forEach(function (c) {
     var pieces = groups[c];
     var mode = S.mode;
@@ -1035,9 +1085,12 @@ function computeJob(j) {
       count += p.qty;
       area += p.L * p.W * p.qty / 10000;
     });
+    var usable = Math.max(0, (S.sheetW - 2 * S.trim)) * Math.max(0, (S.sheetH - 2 * S.trim)) / 10000;
+    var groupWaste = sheets.length ? Math.max(0, (1 - area / (sheets.length * usable)) * 100) : 0;
     out.groups.push({
       color: c, pieces: pieces, sheets: sheets, boards: sheets.length,
-      altBoards: alt.length, freeBoards: free.length, tape: tape, count: count, area: area
+      altBoards: alt.length, freeBoards: free.length, tape: tape, count: count, area: area,
+      wastePct: groupWaste, usable: usable
     });
     out.totalBoards += sheets.length;
     out.altBoards += alt.length;
@@ -1045,6 +1098,8 @@ function computeJob(j) {
     out.totalPieces += count;
     out.totalArea += area;
   });
+  var usableTotal = Math.max(0, (S.sheetW - 2 * S.trim)) * Math.max(0, (S.sheetH - 2 * S.trim)) / 10000;
+  out.wastePct = out.totalBoards ? Math.max(0, (1 - out.totalArea / (out.totalBoards * usableTotal)) * 100) : 0;
   return out;
 }
 
@@ -1078,6 +1133,7 @@ function renderResult() {
   sum.appendChild(cell('طول شريط الحرف', n1(R.totalTape), 'متر'));
   sum.appendChild(cell('عدد القطع', n1(R.totalPieces), 'قطعة'));
   sum.appendChild(cell('مساحة القطع', n1(R.totalArea), 'م²'));
+  sum.appendChild(cell('الهدر (فراغ الألواح)', n1(R.wastePct), '%'));
   sec1.appendChild(sum);
 
   var cmp = el('div', 'note-box');
@@ -1148,7 +1204,7 @@ function renderResult() {
     gh.style.marginTop = '12px';
     sec4.appendChild(gh);
     g.sheets.forEach(function (s, i) {
-      sec4.appendChild(sheetBlock(s, S, i + 1, g.color, j));
+      sec4.appendChild(sheetBlock(s, S, i + 1, g.color, j, g, R.colorCount));
     });
   });
   out.appendChild(sec4);
@@ -1230,7 +1286,18 @@ function edgeItem(p) {
   return it;
 }
 
-function sheetBlock(s, S, index, color, j) {
+function sheetReason(s, S, group, colorCount) {
+  if (s.wastePct < 30) return '';
+  var uw = s.uw, uh = s.uh;
+  var big = s.pieces.some(function (p) { return p.w * p.h > 0.35 * uw * uh; });
+  if (big) return 'في قطعة كبيرة ما بتتقاسم اللوح مع غيرها.';
+  var grain = (group.pieces || []).some(function (p) { return p.grain && p.grain !== 'none'; });
+  if (grain) return 'قيد العرق: القطع ما بتدور، فما لقينا قطعة تناسب الفراغ.';
+  if (colorCount > 1) return 'اللون مفصول: كل لون على ألواحه، وما بقي قطعة من نفس اللون تنزل بالفراغ.';
+  return 'ما بقي قطعة بمقاس يناسب الفراغ.';
+}
+
+function sheetBlock(s, S, index, color, j, group, colorCount) {
   var wrap = el('div', 'sheetwrap');
   wrap.appendChild(el('div', 'sname', 'لوح ' + index + ' — ' + esc(color)));
   var sh = el('div', 'sheet');
@@ -1269,13 +1336,23 @@ function sheetBlock(s, S, index, color, j) {
   }
   wrap.appendChild(sh);
   var note = el('div', 'offnote');
-  note.textContent = off ? ('الباقي: ' + n1(off.w) + ' × ' + n1(off.h) + ' سم') : 'اللوح ممتلئ تقريبًا';
+  var usedM2 = (s.used || 0) / 10000;
+  var areaM2 = ((s.uw || 0) * (s.uh || 0)) / 10000;
+  note.innerHTML = (off ? ('الباقي: ' + n1(off.w) + ' × ' + n1(off.h) + ' سم · ') : '') +
+    'المستخدم ' + n1(usedM2) + ' من ' + n1(areaM2) + ' م² — هدر ' + n1(s.wastePct || 0) + '%';
   wrap.appendChild(note);
+  var why = sheetReason(s, S, group || { pieces: [] }, colorCount || 1);
+  if (why) {
+    var w2 = el('div', 'note-box warn');
+    w2.style.marginTop = '4px';
+    w2.textContent = why;
+    wrap.appendChild(w2);
+  }
 
   if (S.mode === 'simple' && s.strips && s.strips.length) {
     var steps = el('div', 'steps');
     var html = '<b>خطوات القص:</b><br>';
-    var lines = s.strips.map(function (st, i) {
+    var lines = s.strips.filter(function (st) { return st.items.length; }).map(function (st, i) {
       var parts = {};
       st.items.forEach(function (o) { var k = n1(o.w); parts[k] = (parts[k] || 0) + 1; });
       var txt = Object.keys(parts).map(function (k) { return parts[k] + ' × ' + k; }).join(' + ');
