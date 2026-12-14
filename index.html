@@ -344,6 +344,50 @@ table.cl th{letter-spacing:.2px}
 .pcell input{width:100%;padding:8px 4px;font-size:16px;text-align:center;border:1.5px solid #e0d3b8;border-radius:9px;background:#fff;font-variant-numeric:tabular-nums}
 .pcell input:focus{border-color:var(--brown);box-shadow:0 0 0 3px rgba(138,106,68,.12)}
 
+/* ---------- piece grid ---------- */
+.gridcard{padding:12px 10px 14px}
+.gridhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mini{border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--brown)}
+.defaults{display:flex;gap:6px;margin-bottom:10px}
+.defaults label{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.defaults span{font-size:10.5px;color:#8a7a63;font-weight:600;text-align:center}
+.defaults input,.defaults select{width:100%;padding:8px 6px;font-size:14px;text-align:center;border:1.5px solid #e0d3b8;border-radius:9px;background:#fff;font-family:inherit;color:var(--ink)}
+.grid{display:flex;flex-direction:column;gap:6px}
+.grow{display:grid;grid-template-columns:1fr 1fr 0.72fr 0.9fr 40px;gap:5px;align-items:center}
+.ghead .gcell{font-size:11px;font-weight:700;color:#7d6a52;text-align:center;padding-bottom:2px}
+.grow.off{opacity:.5}
+.grow.draft .cellinput{border-style:dashed;background:#fdfaf3}
+.cellinput{width:100%;padding:11px 4px;font-size:17px;font-weight:600;text-align:center;border:1.5px solid #e0d3b8;border-radius:10px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums;font-family:inherit}
+.cellinput:focus{outline:none;border-color:var(--band);box-shadow:0 0 0 3px rgba(107,68,35,.12);background:#fffdf7}
+.gband{border:1.5px solid #e0d3b8;background:#fff;border-radius:10px;height:42px;display:flex;align-items:center;justify-content:center;padding:0}
+.gband.on{border-color:var(--band);background:#fbf3e2}
+.gband:disabled{opacity:.35}
+.gmenu{border:1.5px solid #e0d3b8;background:#fff;border-radius:10px;height:42px;font-size:16px;color:var(--brown);padding:0;font-weight:700}
+.mini{position:relative;width:26px;height:22px;border:1.5px solid #b59a72;border-radius:3px;background:var(--tan)}
+.mini .mb{position:absolute;background:var(--band)}
+.mini .mb.f{left:-1px;right:-1px;top:-1.5px;height:4px}
+.mini .mb.b{left:-1px;right:-1px;bottom:-1.5px;height:4px}
+.mini .mb.r{top:-1px;bottom:-1px;right:-1.5px;width:4px}
+.mini .mb.l{top:-1px;bottom:-1px;left:-1.5px;width:4px}
+.ghint{font-size:11px;color:#9a8a70;text-align:center;margin-top:8px;line-height:1.5}
+.gpanel{background:#fbf5e8;border:1px solid #e6d5b4;border-radius:12px;padding:10px;margin:-2px 0 4px}
+.plabel2{font-size:11.5px;color:#7d6a52;font-weight:700;margin-bottom:6px}
+.epick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.epbtn{border:1.5px dashed #cdbb98;background:#fff;border-radius:9px;padding:9px 2px;font-size:12.5px;font-weight:700;color:#7d6a52}
+.epbtn.on{border-style:solid;border-color:var(--band);background:var(--band);color:#fff}
+.pfields{display:flex;gap:6px;margin-bottom:8px}
+.pf{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pf span{font-size:10.5px;color:#8a7a63;font-weight:600}
+.pf input,.pf select{width:100%;padding:8px;font-size:14px;border:1.5px solid #e0d3b8;border-radius:9px;background:#fff;font-family:inherit;color:var(--ink)}
+.pacts{display:flex;gap:8px}
+.btn.small{padding:9px 12px;font-size:13px;border-radius:9px;flex:1}
+.keypad-wrap{position:sticky;bottom:64px;z-index:15;background:linear-gradient(180deg,rgba(247,241,230,0),rgba(247,241,230,.96) 22%);padding:8px 0 6px;margin-top:8px}
+.keypad-wrap .keypad{margin-bottom:0}
+.keypad-wrap{display:none}
+.keypad-wrap.on{display:block}
+.undobtn{background:#fff;color:#3b2a1a;border:none;border-radius:14px;padding:3px 10px;font-weight:700;font-size:13px;margin-right:6px}
+table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
+
 </style>
 
 </head>
@@ -361,15 +405,31 @@ table.cl th{letter-spacing:.2px}
 
   <!-- ============ tab: pieces ============ -->
   <section class="tab" id="tab-pieces">
-    <form id="pieceForm" class="card" autocomplete="off">
-      <div class="card-title" id="formTitle">أضف قطعة</div>
 
-      <div class="slots" id="slots">
-        <button type="button" class="slot on" data-slot="L"><span>الطول سم</span><b id="slotL">—</b></button>
-        <button type="button" class="slot" data-slot="W"><span>العرض سم</span><b id="slotW">—</b></button>
-        <button type="button" class="slot" data-slot="Q"><span>العدد</span><b id="slotQ">1</b></button>
+    <div class="card gridcard">
+      <div class="gridhead">
+        <div class="card-title" style="margin:0">القطع <span class="pill" id="piecesCount">0</span></div>
+        <button type="button" class="mini" id="btnBacksToggle">الظهر</button>
       </div>
 
+      <div class="defaults">
+        <label><span>اللون</span><input type="text" id="defColor" list="colorList" placeholder="هلو ياس"></label>
+        <label><span>السماكة</span><input type="number" id="defThick" inputmode="numeric" step="1" min="1" value="18"></label>
+        <label><span>العرق</span>
+          <select id="defGrain">
+            <option value="none">بلا</option>
+            <option value="length">طول</option>
+            <option value="width">عرض</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid" id="pieceGrid"></div>
+      <datalist id="colorList"></datalist>
+      <datalist id="nameList"></datalist>
+    </div>
+
+    <div class="keypad-wrap">
       <div class="keypad" id="keypad" dir="ltr">
         <button type="button" data-k="7">7</button>
         <button type="button" data-k="8">8</button>
@@ -385,65 +445,11 @@ table.cl th{letter-spacing:.2px}
         <button type="button" data-k="del" class="del">⌫</button>
         <button type="button" class="knext" id="kNext">التالي ◀</button>
       </div>
-      <div class="hint" style="margin:-6px 0 12px;text-align:center">الرقم بينتقل لحاله للخانة اللي بعدها · ⌫ على خانة فاضية بيرجّعك للخانة اللي قبلها</div>
-
-      <div class="fld" id="edgeBlock">
-        <span>الحرف — اضغط الحواف اللي تتلبّس</span>
-        <div class="edgepick" id="edgePick">
-          <button type="button" class="ep ep-front" data-edge="front">أمامي</button>
-          <button type="button" class="ep ep-left" data-edge="left">يسار</button>
-          <div class="ep-box" id="epBox"><span>القطعة</span></div>
-          <button type="button" class="ep ep-right" data-edge="right">يمين</button>
-          <button type="button" class="ep ep-back" data-edge="back">خلفي</button>
-        </div>
-        <div class="edge-hint" id="edgeHint">بدون حرف</div>
-      </div>
-
-      <details class="more">
-        <summary>اسم، لون، سماكة، اتجاه العرق</summary>
-        <div class="more-body">
-          <div class="chips">
-            <button type="button" class="chip" id="chipBack">ظهر 3 مم</button>
-            <button type="button" class="chip" id="chipDrawer">قاع درج 8 مم</button>
-          </div>
-          <label class="fld">
-            <span>اسم القطعة (اختياري)</span>
-            <input type="text" id="fName" placeholder="جنب، رف، قاطع، سقف، أرضية…" list="nameList">
-            <datalist id="nameList"></datalist>
-          </label>
-          <label class="fld">
-            <span>اللون / النوع</span>
-            <input type="text" id="fColor" placeholder="هلو ياس، أبيض، بلوط…" list="colorList">
-            <datalist id="colorList"></datalist>
-          </label>
-          <div class="fld-row">
-            <label class="fld"><span>السماكة مم</span><input type="number" id="fThick" inputmode="numeric" step="1" min="1" value="18"></label>
-            <div class="fld">
-              <span>اتجاه العرق</span>
-              <div class="seg" id="grainSeg">
-                <button type="button" data-grain="length">طول</button>
-                <button type="button" data-grain="width">عرض</button>
-                <button type="button" data-grain="none" class="on">بلا</button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </details>
-
-      <div class="btn-row">
-        <button type="submit" class="btn primary" id="fSubmit">أضف القطعة</button>
-        <button type="button" class="btn ghost hidden" id="fCancel">إلغاء</button>
-      </div>
-    </form>
-
-    <div class="card">
-      <div class="card-title">قطع الوظيفة <span class="pill" id="piecesCount">0</span></div>
-      <div id="pieceList"></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="backsCard">
       <div class="card-title">الظهر (3 مم)</div>
-      <div class="hint" style="margin:0 0 8px">ظهر الخزانة بسماكة 3 مم، مقاسه بتحطه أنت. بياخد لوحه لحاله وما بينحسب مع 18 مم. بتقدر تضيف أكتر من مقاس بنفس الوظيفة.</div>
+      <div class="hint" style="margin:0 0 8px">ظهر بسماكة 3 مم، مقاسه بتحطه أنت. بياخد لوحه لحاله وما بينحسب مع 18 مم. بتقدر تضيف أكتر من مقاس.</div>
       <div id="backList"></div>
       <div class="hw-add">
         <input type="number" id="bkL" placeholder="طول سم" step="0.1" min="1" inputmode="decimal">
@@ -648,6 +654,22 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
 }
+function undoToast(msg, fn) {
+  var t = $('toast');
+  t.innerHTML = '<span>' + esc(msg) + '</span> <button type="button" class="undobtn">تراجع</button>';
+  t.classList.add('show');
+  var btn = t.querySelector('.undobtn');
+  var done = false;
+  btn.addEventListener('click', function () {
+    if (done) return;
+    done = true;
+    t.classList.remove('show');
+    fn();
+  });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 5000);
+}
+
 function n1(v) {
   var r = Math.round(v * 10) / 10;
   return (Math.abs(r - Math.round(r)) < 0.05 ? String(Math.round(r)) : r.toFixed(1));
@@ -667,10 +689,13 @@ function showTab(name) {
   window.scrollTo(0, 0);
 }
 
-/* ---------------- piece form ---------------- */
-var AR_NUM = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+/* ---------------- piece grid (table entry) ---------------- */
 var EDGE_NAMES = { front: 'أمامي', back: 'خلفي', left: 'يسار', right: 'يمين' };
 var EDGE_ORDER = ['front', 'back', 'left', 'right'];
+var openRow = null;          // id of the row whose panel is open
+var draft = { L: '', W: '', qty: '' };
+var advTimer = null;
+var AUTO_ADVANCE_MS = 1300;
 
 function bandLabel(e) {
   var on = EDGE_ORDER.filter(function (k) { return e && e[k]; });
@@ -678,230 +703,268 @@ function bandLabel(e) {
   if (on.length === 4) return 'الأربعة';
   return on.map(function (k) { return EDGE_NAMES[k]; }).join(' و');
 }
+function hasBand(e) { return EDGE_ORDER.some(function (k) { return e && e[k]; }); }
 
-function syncEdgeUI() {
-  Array.prototype.forEach.call(document.querySelectorAll('#edgePick .ep'), function (b) {
-    b.classList.toggle('on', !!formState.edges[b.getAttribute('data-edge')]);
-  });
-  var box = $('epBox');
-  box.querySelectorAll('i').forEach(function (n) { n.remove(); });
+function bandIcon(e) {
+  var d = el('div', 'mini');
   EDGE_ORDER.forEach(function (k) {
-    if (formState.edges[k]) {
-      var i = document.createElement('i');
-      i.className = k.charAt(0);
-      box.appendChild(i);
+    if (e && e[k]) d.appendChild(el('div', 'mb ' + k.charAt(0)));
+  });
+  return d;
+}
+
+function defs() {
+  var j = job();
+  return {
+    color: ($('defColor') && $('defColor').value || '').trim() || (j.lastColor || store.colors[0] || ''),
+    thick: parseFloat($('defThick') && $('defThick').value) || j.settings.thick,
+    grain: ($('defGrain') && $('defGrain').value) || 'none'
+  };
+}
+
+function renderGrid() {
+  var j = job();
+  var g = $('pieceGrid');
+  g.innerHTML = '';
+
+  var head = el('div', 'grow ghead');
+  [['الطول', 'c1'], ['العرض', 'c2'], ['العدد', 'c3'], ['الحرف', 'c4'], ['', 'c5']].forEach(function (c) {
+    head.appendChild(el('div', 'gcell ' + c[1], c[0]));
+  });
+  g.appendChild(head);
+
+  j.pieces.forEach(function (p, i) {
+    var r = el('div', 'grow' + (p.on === false ? ' off' : ''));
+    r.appendChild(cellInput(p, 'L', i, 'c1'));
+    r.appendChild(cellInput(p, 'W', i, 'c2'));
+    r.appendChild(cellInput(p, 'qty', i, 'c3'));
+
+    var b = el('button', 'gband c4' + (hasBand(p.edges) ? ' on' : ''));
+    b.type = 'button';
+    b.appendChild(bandIcon(p.edges));
+    b.addEventListener('click', function () { openRow = openRow === p.id ? null : p.id; renderGrid(); });
+    r.appendChild(b);
+
+    var m = el('button', 'gmenu c5', '⋯');
+    m.type = 'button';
+    m.addEventListener('click', function () { openRow = openRow === p.id ? null : p.id; renderGrid(); });
+    r.appendChild(m);
+    g.appendChild(r);
+
+    if (openRow === p.id) g.appendChild(rowPanel(p, i));
+  });
+
+  // draft row
+  var dr = el('div', 'grow draft');
+  ['L', 'W', 'qty'].forEach(function (f, idx) {
+    var inp = el('input');
+    inp.type = 'text';
+    inp.inputMode = 'none';
+    inp.className = 'cellinput c' + (idx + 1);
+    inp.dataset.draft = '1';
+    inp.dataset.f = f;
+    inp.value = draft[f] || '';
+    inp.placeholder = f === 'L' ? 'الطول' : f === 'W' ? 'العرض' : 'العدد';
+    inp.addEventListener('input', function () { draft[f] = inp.value; });
+    inp.addEventListener('focus', function () { clearTimeout(advTimer); showKeypad(true); });
+    inp.addEventListener('blur', function () { setTimeout(function () { if (!document.activeElement || !document.activeElement.classList.contains('cellinput')) showKeypad(false); }, 220); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); nextCell(); }
+    });
+    dr.appendChild(inp);
+  });
+  var db = el('button', 'gband c4', ''); db.type = 'button'; db.disabled = true; dr.appendChild(db);
+  var dm = el('button', 'gmenu c5', '+');
+  dm.type = 'button';
+  dm.addEventListener('click', function () { commitDraft(); });
+  dr.appendChild(dm);
+  g.appendChild(dr);
+  g.appendChild(el('div', 'ghint', 'اكتب بالكيبورد تحت · التالي بينقلك للخانة اللي بعدها، وآخر خانة بتفتح صف جديد'));
+
+  var onCount = j.pieces.filter(function (p) { return p.on !== false; }).length;
+  $('piecesCount').textContent = onCount + (onCount !== j.pieces.length ? ' / ' + j.pieces.length : '');
+}
+
+function cellInput(p, f, i, cls) {
+  var inp = el('input');
+  inp.type = 'text';
+  inp.inputMode = 'none';
+  inp.className = 'cellinput ' + cls;
+  inp.dataset.i = String(i);
+  inp.dataset.f = f;
+  inp.value = p[f];
+  inp.addEventListener('input', function () {
+    var v = parseFloat(inp.value);
+    if (v > 0) {
+      p[f] = f === 'qty' ? Math.round(v) : v;
+      p.updated = Date.now();
+      save(); renderHeader();
     }
+    draft = { L: '', W: '', qty: '' };
   });
-  $('edgeHint').textContent = bandLabel(formState.edges) === 'بدون' ? 'بدون حرف' : 'الحرف: ' + bandLabel(formState.edges);
+  inp.addEventListener('focus', function () { clearTimeout(advTimer); showKeypad(true); });
+  inp.addEventListener('blur', function () { setTimeout(function () { if (!document.activeElement || !document.activeElement.classList.contains('cellinput')) showKeypad(false); }, 220); });
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); nextCell(); }
+  });
+  return inp;
 }
 
-function syncGrainUI() {
-  Array.prototype.forEach.call(document.querySelectorAll('#grainSeg button'), function (b) {
-    b.classList.toggle('on', b.getAttribute('data-grain') === formState.grain);
+function rowPanel(p, i) {
+  var j = job();
+  var panel = el('div', 'gpanel');
+
+  var edges = el('div', 'epick');
+  EDGE_ORDER.forEach(function (k) {
+    var b = el('button', 'epbtn' + (p.edges && p.edges[k] ? ' on' : ''), EDGE_NAMES[k]);
+    b.type = 'button';
+    b.addEventListener('click', function () {
+      p.edges = p.edges || {};
+      p.edges[k] = !p.edges[k];
+      save(); renderGrid();
+    });
+    edges.appendChild(b);
   });
+  panel.appendChild(el('div', 'plabel2', 'الحرف على أي حافة؟'));
+  panel.appendChild(edges);
+
+  var row1 = el('div', 'pfields');
+  var nameW = el('label', 'pf'); nameW.appendChild(el('span', null, 'الاسم'));
+  var nameI = el('input'); nameI.type = 'text'; nameI.value = p.name || ''; nameI.placeholder = 'جنب، رف، قاطع';
+  nameI.setAttribute('list', 'nameList');
+  nameI.addEventListener('change', function () { p.name = nameI.value.trim(); save(); renderGrid(); });
+  nameW.appendChild(nameI); row1.appendChild(nameW);
+
+  var colW = el('label', 'pf'); colW.appendChild(el('span', null, 'اللون'));
+  var colI = el('input'); colI.type = 'text'; colI.value = p.color || ''; colI.placeholder = 'هلو ياس';
+  colI.setAttribute('list', 'colorList');
+  colI.addEventListener('change', function () {
+    p.color = colI.value.trim();
+    if (p.color && store.colors.indexOf(p.color) < 0) store.colors.push(p.color);
+    job().lastColor = p.color;
+    save(); renderDatalists(); renderGrid();
+  });
+  colW.appendChild(colI); row1.appendChild(colW);
+  panel.appendChild(row1);
+
+  var row2 = el('div', 'pfields');
+  var thW = el('label', 'pf'); thW.appendChild(el('span', null, 'السماكة مم'));
+  var thI = el('input'); thI.type = 'number'; thI.inputMode = 'numeric'; thI.value = p.thick;
+  thI.addEventListener('change', function () { p.thick = parseFloat(thI.value) || j.settings.thick; save(); renderGrid(); });
+  thW.appendChild(thI); row2.appendChild(thW);
+
+  var grW = el('label', 'pf'); grW.appendChild(el('span', null, 'اتجاه العرق'));
+  var gr = el('select');
+  [['none', 'بلا'], ['length', 'طول'], ['width', 'عرض']].forEach(function (o) {
+    var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1];
+    if ((p.grain || 'none') === o[0]) op.selected = true;
+    gr.appendChild(op);
+  });
+  gr.addEventListener('change', function () { p.grain = gr.value; save(); renderGrid(); });
+  grW.appendChild(gr); row2.appendChild(grW);
+  panel.appendChild(row2);
+
+  var acts = el('div', 'pacts');
+  var dup = el('button', 'btn ghost small', 'تكرار');
+  dup.type = 'button';
+  dup.addEventListener('click', function () {
+    var copy = JSON.parse(JSON.stringify(p));
+    copy.id = uid();
+    var idx = j.pieces.indexOf(p);
+    j.pieces.splice(idx + 1, 0, copy);
+    save(); renderGrid(); renderHeader();
+  });
+  acts.appendChild(dup);
+  var tog = el('button', 'btn ghost small', p.on === false ? 'احتساب القطعة' : 'استثناء من الحساب');
+  tog.type = 'button';
+  tog.addEventListener('click', function () { p.on = p.on === false; save(); renderGrid(); renderHeader(); });
+  var del = el('button', 'btn danger small', 'حذف');
+  del.type = 'button';
+  del.addEventListener('click', function () {
+    var idx = j.pieces.indexOf(p);
+    var backup = j.pieces.slice();
+    j.pieces = j.pieces.filter(function (x) { return x.id !== p.id; });
+    openRow = null; save(); renderGrid(); renderHeader();
+    undoToast('انحذفت «' + (p.name || 'قطعة') + '»', function () {
+      j.pieces = backup; save(); renderGrid(); renderHeader();
+    });
+  });
+  acts.appendChild(tog); acts.appendChild(del);
+  panel.appendChild(acts);
+  return panel;
 }
 
-function renderSlots() {
-  ['L', 'W', 'Q'].forEach(function (k) {
-    var b = $('slot' + k);
-    var v = formState.nums[k];
-    if (b) b.textContent = v ? v : (k === 'Q' ? '1' : '—');
-    var btn = document.querySelector('.slot[data-slot="' + k + '"]');
-    if (btn) btn.classList.toggle('on', formState.slot === k);
-  });
-  var n = $('kNext');
-  if (n) n.textContent = formState.slot === 'L' ? 'العرض ◀' : formState.slot === 'W' ? 'العدد ◀' : 'الحرف ◀';
+function showKeypad(on) {
+  var w = document.querySelector('.keypad-wrap');
+  if (w) w.classList.toggle('on', !!on);
 }
 
-function resetForm() {
+function allCells() {
+  return Array.prototype.slice.call(document.querySelectorAll('#pieceGrid .cellinput'));
+}
+
+function nextCell() {
   clearTimeout(advTimer);
-  editId = null;
-  formState.nums = { L: '', W: '', Q: '' };
-  formState.slot = 'L';
-  formState.grain = 'none';
-  formState.edges = { front: false, back: false, left: false, right: false };
-  $('fName').value = '';
-  $('fThick').value = job().settings.thick;
-  $('fColor').value = job().lastColor || (store.colors[0] || '');
-  $('formTitle').textContent = 'أضف قطعة';
-  $('fSubmit').textContent = 'أضف القطعة';
-  $('fCancel').classList.add('hidden');
-  syncEdgeUI(); syncGrainUI(); renderSlots();
+  var cells = allCells();
+  var cur = document.activeElement;
+  var idx = cells.indexOf(cur);
+  if (idx < 0) { if (cells[0]) cells[0].focus(); return; }
+  var next = cells[idx + 1];
+  if (next) { next.focus(); return; }
+  commitDraft();
 }
 
-function keyPress(k) {
-  var sl = formState.slot;
-  var v = formState.nums[sl] || '';
-  clearTimeout(advTimer);
-  if (k === 'del' && !v) {
-    // خلفية على خانة فاضية = رجوع للخانة اللي قبلها
-    if (sl === 'W') { formState.slot = 'L'; renderSlots(); }
-    else if (sl === 'Q') { formState.slot = 'W'; renderSlots(); }
-    return;
+function commitDraft() {
+  var j = job();
+  var L = parseFloat(draft.L), W = parseFloat(draft.W);
+  if (!(L > 0) || !(W > 0)) { toast('اكتب الطول والعرض'); return; }
+  var q = parseInt(draft.qty, 10);
+  if (!(q > 0)) q = 1;
+  var d = defs();
+  j.pieces.push({
+    id: uid(), name: '', L: L, W: W, qty: q, thick: d.thick, color: d.color,
+    grain: d.grain, edges: { front: false, back: false, left: false, right: false }, on: true
+  });
+  if (d.color && store.colors.indexOf(d.color) < 0) store.colors.push(d.color);
+  j.lastColor = d.color;
+  draft = { L: '', W: '', qty: '' };
+  save(); renderDatalists(); renderGrid(); renderHeader();
+  var cells = allCells();
+  if (cells.length) cells[cells.length - 3].focus();
+}
+
+function keypadKey(k) {
+  var inp = document.activeElement;
+  if (!inp || !inp.classList || !inp.classList.contains('cellinput')) {
+    var cells = allCells();
+    inp = cells[cells.length - 3] || cells[0];
+    if (!inp) return;
+    inp.focus();
   }
+  var v = inp.value || '';
+  var f = inp.dataset.f;
   if (k === 'del') v = v.slice(0, -1);
-  else if (k === '.') { if (sl !== 'Q' && v.indexOf('.') < 0) v = v + '.'; }
+  else if (k === '.') { if (f !== 'qty' && v.indexOf('.') < 0) v = v + '.'; }
   else {
-    if (sl === 'Q') { if (v.length >= 3) return; }
+    if (f === 'qty') { if (v.length >= 3) return; }
     else if (v.length >= 6) return;
-    if (v === '0' && k !== '0') v = '';
+    if (v === '0') v = '';
     v = v + k;
   }
-  formState.nums[sl] = v;
-  renderSlots();
-  if (v) {
-    advTimer = setTimeout(function () {
-      if (formState.nums[formState.slot]) nextSlot(true);
-    }, AUTO_ADVANCE_MS);
-  }
-}
-
-function nextSlot(auto) {
+  inp.value = v;
+  inp.dispatchEvent(new Event('input'));
   clearTimeout(advTimer);
-  if (formState.slot === 'L') {
-    if (!formState.nums.L) { if (!auto) toast('اكتب الطول أولًا'); return; }
-    formState.slot = 'W';
-  } else if (formState.slot === 'W') {
-    if (!formState.nums.W) { if (!auto) toast('اكتب العرض'); return; }
-    formState.slot = 'Q';
-  } else {
-    var eb = $('edgeBlock');
-    eb.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    eb.classList.add('pulse');
-    setTimeout(function () { eb.classList.remove('pulse'); }, 900);
-  }
-  renderSlots();
-}
-
-function startEdit(id) {
-  var p = job().pieces.filter(function (x) { return x.id === id; })[0];
-  if (!p) return;
-  editId = id;
-  formState.nums = { L: String(p.L), W: String(p.W), Q: String(p.qty) };
-  formState.slot = 'L';
-  $('fName').value = p.name || '';
-  $('fThick').value = p.thick;
-  $('fColor').value = p.color || '';
-  formState.grain = p.grain || 'none';
-  formState.edges = Object.assign({ front: false, back: false, left: false, right: false }, p.edges || {});
-  $('formTitle').textContent = 'تعديل قطعة';
-  $('fSubmit').textContent = 'احفظ التعديل';
-  $('fCancel').classList.remove('hidden');
-  syncEdgeUI(); syncGrainUI(); renderSlots();
-  showTab('pieces');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function onSubmit(ev) {
-  ev.preventDefault();
-  var j = job();
-  var L = parseFloat(formState.nums.L);
-  var W = parseFloat(formState.nums.W);
-  var qty = parseInt(formState.nums.Q || '1', 10);
-  var thick = parseFloat($('fThick').value) || j.settings.thick;
-  if (!(L > 0) || !(W > 0)) { toast('اكتب الطول والعرض'); return; }
-  if (!(qty > 0)) qty = 1;
-  var color = ($('fColor').value || '').trim();
-  var data = {
-    name: ($('fName').value || '').trim(),
-    L: L, W: W, qty: qty, thick: thick, color: color,
-    grain: formState.grain,
-    edges: Object.assign({}, formState.edges)
-  };
-  if (editId) {
-    var p = j.pieces.filter(function (x) { return x.id === editId; })[0];
-    if (p) Object.assign(p, data);
-    toast('تم التعديل');
-  } else {
-    data.id = uid();
-    j.pieces.push(data);
-    toast('أُضيفت القطعة');
-  }
-  if (color && store.colors.indexOf(color) < 0) store.colors.push(color);
-  if (data.name && store.names.indexOf(data.name) < 0) store.names.push(data.name);
-  j.lastColor = color;
-  j.updated = Date.now();
-  save();
-  resetForm();
-  renderPieces();
-  renderHeader();
+  if (v) advTimer = setTimeout(nextCell, AUTO_ADVANCE_MS);
 }
 
 function deletePiece(id) {
   var j = job();
   j.pieces = j.pieces.filter(function (x) { return x.id !== id; });
   j.updated = Date.now();
-  if (editId === id) resetForm();
-  save(); renderPieces(); renderHeader();
+  save(); renderGrid(); renderHeader();
 }
 
-function renderPieces() {
-  var j = job();
-  var box = $('pieceList');
-  box.innerHTML = '';
-  var onCount = j.pieces.filter(function (p) { return p.on !== false; }).length;
-  $('piecesCount').textContent = onCount + (onCount !== j.pieces.length ? ' / ' + j.pieces.length : '');
-  if (!j.pieces.length) {
-    box.appendChild(el('div', 'empty', 'ما في قطع بعد. اكتب المقاس فوق واضغط «أضف القطعة».'));
-    return;
-  }
-  j.pieces.forEach(function (p) {
-    var it = el('div', 'pitem' + (p.on === false ? ' off' : ''));
-    var info = el('div', 'pinfo');
-
-    var top = el('div', 'ptop');
-    top.appendChild(el('div', 'pname', esc(p.name || 'بدون اسم')));
-    var act = el('div', 'pact-row');
-    var bOn = el('button', 'tgl' + (p.on === false ? '' : ' on'), p.on === false ? '✕' : '✓');
-    bOn.type = 'button';
-    bOn.title = 'احتساب القطعة أو لا';
-    bOn.addEventListener('click', function () {
-      p.on = p.on === false;
-      save(); renderPieces(); renderHeader();
-    });
-    var bE = el('button', 'iconbtn', '✎'); bE.type = 'button';
-    bE.addEventListener('click', function () { startEdit(p.id); });
-    var bD = el('button', 'iconbtn', '✕'); bD.type = 'button';
-    bD.addEventListener('click', function () {
-      if (confirm('أحذف «' + (p.name || 'قطعة') + '»؟')) deletePiece(p.id);
-    });
-    act.appendChild(bOn); act.appendChild(bE); act.appendChild(bD);
-    top.appendChild(act);
-    info.appendChild(top);
-
-    var nums = el('div', 'prow');
-    [['L', 'الطول'], ['W', 'العرض'], ['qty', 'العدد']].forEach(function (f) {
-      var wrap = el('label', 'pcell');
-      wrap.appendChild(el('span', null, f[1]));
-      var inp = el('input');
-      inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = f[0] === 'qty' ? '1' : '0.1';
-      inp.min = '0'; inp.value = p[f[0]];
-      inp.addEventListener('change', function () {
-        var v = parseFloat(inp.value);
-        if (!(v > 0)) { inp.value = p[f[0]]; return; }
-        p[f[0]] = f[0] === 'qty' ? Math.round(v) : v;
-        p.updated = Date.now();
-        save(); renderHeader();
-        if (currentTab === 'result') renderResult();
-      });
-      wrap.appendChild(inp);
-      nums.appendChild(wrap);
-    });
-    info.appendChild(nums);
-
-    var tags = el('div', 'ptags');
-    tags.appendChild(el('span', 'tag band', 'الحرف: ' + bandLabel(p.edges)));
-    if (p.grain && p.grain !== 'none') {
-      tags.appendChild(el('span', 'tag grain', 'العرق: ' + (p.grain === 'length' ? 'طول' : 'عرض')));
-    }
-    if (p.thick && p.thick !== job().settings.thick) tags.appendChild(el('span', 'tag', n1(p.thick) + ' مم'));
-    if (p.color) tags.appendChild(el('span', 'tag', esc(p.color)));
-    info.appendChild(tags);
-
-    it.appendChild(info);
-    box.appendChild(it);
-  });
-}
+function renderPieces() { renderGrid(); }
 
 /* ---------------- header ---------------- */
 function renderHeader() {
@@ -924,6 +987,18 @@ function renderJobs() {
     var n = j.pieces.reduce(function (a, p) { return a + p.qty; }, 0);
     var d = new Date(j.updated);
     info.appendChild(el('div', 'jm', n + ' قطعة · ' + d.toLocaleDateString('ar-EG') + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })));
+    var dup = el('button', 'iconbtn', '⧉'); dup.type = 'button';
+    dup.title = 'تكرار الوظيفة';
+    dup.addEventListener('click', function () {
+      var copy = JSON.parse(JSON.stringify(j));
+      copy.id = uid(); copy.name = (j.name || 'وظيفة') + ' — نسخة'; copy.updated = Date.now();
+      copy.pieces.forEach(function (x) { x.id = uid(); });
+      (copy.backs || []).forEach(function (x) { x.id = uid(); });
+      (copy.stocks || []).forEach(function (x) { x.id = uid(); });
+      store.jobs.push(copy); store.activeId = copy.id;
+      save(); renderAll(); showTab('pieces');
+    });
+    it.appendChild(dup);
     var open = el('button', 'btn', j.id === store.activeId ? 'مفتوحة' : 'افتح');
     open.type = 'button';
     open.addEventListener('click', function () {
@@ -1424,15 +1499,17 @@ function renderResult() {
   var sec2 = el('div', 'doc-sec');
   sec2.appendChild(el('h3', null, '٢. قائمة القطع'));
   var tbl = el('table', 'cl');
-  tbl.innerHTML = '<thead><tr><th>القطعة</th><th>الطول والعرض، سم</th><th>العدد</th><th>الحرف</th><th>العرق</th><th>المادة</th></tr></thead>';
+  tbl.innerHTML = '<thead><tr><th>#</th><th>القطعة</th><th>الطول والعرض، سم</th><th>العدد</th><th>الحرف</th><th>العرق</th><th>المادة</th></tr></thead>';
   var tb = el('tbody');
   R.groups.forEach(function (g) {
     var head = el('tr', 'crow');
     var td = el('td', null, esc(g.color) + ' — ' + n1(g.thick) + ' مم — ' + g.boards + ' لوح · ' + n1(g.tape) + ' م حرف');
-    td.colSpan = 6;
+    td.colSpan = 7;
     head.appendChild(td); tb.appendChild(head);
+    var rowNo = 0;
     g.pieces.forEach(function (p) {
       var tr = el('tr');
+      tr.appendChild(el('td', 'numcell', String(++rowNo)));
       tr.appendChild(el('td', 'nm', esc(p.name || 'بدون اسم')));
       tr.appendChild(el('td', null, n1(p.L) + ' × ' + n1(p.W)));
       tr.appendChild(el('td', null, String(p.qty)));
@@ -1921,44 +1998,23 @@ function init() {
     var q = location.search;
     if (q.indexOf('demo=1') >= 0) seedDemo();
   } catch (e) {}
-  resetForm();
+  renderGrid();
   registerSW();
   checkUpdate();
 
-  Array.prototype.forEach.call(document.querySelectorAll('.tabbar .tb'), function (b) {
-    b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); });
-  });
-
-  $('pieceForm').addEventListener('submit', onSubmit);
-  $('fCancel').addEventListener('click', function () { resetForm(); });
-
   Array.prototype.forEach.call(document.querySelectorAll('#keypad button[data-k]'), function (b) {
-    b.addEventListener('click', function () { keyPress(b.getAttribute('data-k')); });
+    b.addEventListener('click', function () { keypadKey(b.getAttribute('data-k')); });
   });
-  $('kNext').addEventListener('click', nextSlot);
-  $('chipBack').addEventListener('click', function () {
-    $('fName').value = 'ظهر'; $('fThick').value = 3;
-    formState.grain = 'none'; syncGrainUI(); toast('ظهر بسماكة 3 مم');
-  });
-  $('chipDrawer').addEventListener('click', function () {
-    $('fName').value = 'قاع درج'; $('fThick').value = 8;
-    formState.grain = 'none'; syncGrainUI(); toast('قاع درج بسماكة 8 مم');
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('.slot'), function (b) {
-    b.addEventListener('click', function () { clearTimeout(advTimer); formState.slot = b.getAttribute('data-slot'); renderSlots(); });
-  });
+  $('kNext').addEventListener('click', nextCell);
 
-  Array.prototype.forEach.call(document.querySelectorAll('#edgePick .ep'), function (b) {
-    b.addEventListener('click', function () {
-      var k = b.getAttribute('data-edge');
-      formState.edges[k] = !formState.edges[k];
-      syncEdgeUI();
-    });
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('#grainSeg button'), function (b) {
-    b.addEventListener('click', function () {
-      formState.grain = b.getAttribute('data-grain');
-      syncGrainUI();
+  ['defColor', 'defThick', 'defGrain'].forEach(function (id) {
+    var n = $(id);
+    if (n) n.addEventListener('change', function () {
+      var d = defs();
+      var j = job();
+      j.lastColor = d.color;
+      j.settings.thick = d.thick;
+      save();
     });
   });
 
