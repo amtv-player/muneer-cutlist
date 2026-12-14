@@ -331,6 +331,19 @@ table.cl th{letter-spacing:.2px}
 .offnote{font-variant-numeric:tabular-nums}
 .empty{border:1.5px dashed var(--tan);border-radius:14px;background:#fdfaf3;padding:22px 12px;font-size:13.5px}
 
+/* ---------- editable piece rows ---------- */
+.pitem{display:block;padding:10px 12px}
+.pitem.off{opacity:.5;background:#f6f2e9}
+.ptop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pact-row{display:flex;gap:6px;align-items:center}
+.tgl{width:34px;height:32px;border-radius:9px;border:1.5px solid #cfbf9d;background:#fff;color:#9a8a70;font-size:15px;font-weight:700;padding:0}
+.tgl.on{background:#e8f0e4;border-color:#8fae84;color:#2f6b4f}
+.prow{display:flex;gap:6px;margin-top:8px}
+.pcell{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.pcell span{font-size:10.5px;color:#8a7a63;font-weight:600;text-align:center}
+.pcell input{width:100%;padding:8px 4px;font-size:16px;text-align:center;border:1.5px solid #e0d3b8;border-radius:9px;background:#fff;font-variant-numeric:tabular-nums}
+.pcell input:focus{border-color:var(--brown);box-shadow:0 0 0 3px rgba(138,106,68,.12)}
+
 </style>
 
 </head>
@@ -372,6 +385,7 @@ table.cl th{letter-spacing:.2px}
         <button type="button" data-k="del" class="del">⌫</button>
         <button type="button" class="knext" id="kNext">التالي ◀</button>
       </div>
+      <div class="hint" style="margin:-6px 0 12px;text-align:center">الرقم بينتقل لحاله للخانة اللي بعدها · ⌫ على خانة فاضية بيرجّعك للخانة اللي قبلها</div>
 
       <div class="fld" id="edgeBlock">
         <span>الحرف — اضغط الحواف اللي تتلبّس</span>
@@ -556,6 +570,8 @@ var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
 var store = { jobs: [], activeId: null, colors: [], names: [] };
 var editId = null;      // piece being edited
+var advTimer = null;
+var AUTO_ADVANCE_MS = 1300;
 var formState = { grain: 'none', edges: { front: false, back: false, left: false, right: false }, nums: { L: '', W: '', Q: '' }, slot: 'L' };
 
 /* ---------------- storage ---------------- */
@@ -698,6 +714,7 @@ function renderSlots() {
 }
 
 function resetForm() {
+  clearTimeout(advTimer);
   editId = null;
   formState.nums = { L: '', W: '', Q: '' };
   formState.slot = 'L';
@@ -715,6 +732,13 @@ function resetForm() {
 function keyPress(k) {
   var sl = formState.slot;
   var v = formState.nums[sl] || '';
+  clearTimeout(advTimer);
+  if (k === 'del' && !v) {
+    // خلفية على خانة فاضية = رجوع للخانة اللي قبلها
+    if (sl === 'W') { formState.slot = 'L'; renderSlots(); }
+    else if (sl === 'Q') { formState.slot = 'W'; renderSlots(); }
+    return;
+  }
   if (k === 'del') v = v.slice(0, -1);
   else if (k === '.') { if (sl !== 'Q' && v.indexOf('.') < 0) v = v + '.'; }
   else {
@@ -725,14 +749,20 @@ function keyPress(k) {
   }
   formState.nums[sl] = v;
   renderSlots();
+  if (v) {
+    advTimer = setTimeout(function () {
+      if (formState.nums[formState.slot]) nextSlot(true);
+    }, AUTO_ADVANCE_MS);
+  }
 }
 
-function nextSlot() {
+function nextSlot(auto) {
+  clearTimeout(advTimer);
   if (formState.slot === 'L') {
-    if (!formState.nums.L) { toast('اكتب الطول أولًا'); return; }
+    if (!formState.nums.L) { if (!auto) toast('اكتب الطول أولًا'); return; }
     formState.slot = 'W';
   } else if (formState.slot === 'W') {
-    if (!formState.nums.W) { toast('اكتب العرض'); return; }
+    if (!formState.nums.W) { if (!auto) toast('اكتب العرض'); return; }
     formState.slot = 'Q';
   } else {
     var eb = $('edgeBlock');
@@ -809,31 +839,66 @@ function renderPieces() {
   var j = job();
   var box = $('pieceList');
   box.innerHTML = '';
-  $('piecesCount').textContent = j.pieces.length;
+  var onCount = j.pieces.filter(function (p) { return p.on !== false; }).length;
+  $('piecesCount').textContent = onCount + (onCount !== j.pieces.length ? ' / ' + j.pieces.length : '');
   if (!j.pieces.length) {
     box.appendChild(el('div', 'empty', 'ما في قطع بعد. اكتب المقاس فوق واضغط «أضف القطعة».'));
     return;
   }
   j.pieces.forEach(function (p) {
-    var it = el('div', 'pitem');
+    var it = el('div', 'pitem' + (p.on === false ? ' off' : ''));
     var info = el('div', 'pinfo');
-    info.appendChild(el('div', 'pname', esc(p.name || 'بدون اسم')));
-    info.appendChild(el('div', 'pdim', n1(p.L) + ' × ' + n1(p.W) + ' سم — ' + p.qty + ' قطعة — ' + n1(p.thick) + ' مم' + (p.color ? ' — ' + esc(p.color) : '')));
-    var tags = el('div', 'ptags');
-    tags.appendChild(el('span', 'tag band', 'الحرف: ' + bandLabel(p.edges)));
-    if (p.grain && p.grain !== 'none') {
-      tags.appendChild(el('span', 'tag grain', 'العرق: ' + (p.grain === 'length' ? 'طول' : 'عرض')));
-    }
-    info.appendChild(tags);
-    var act = el('div', 'pact');
+
+    var top = el('div', 'ptop');
+    top.appendChild(el('div', 'pname', esc(p.name || 'بدون اسم')));
+    var act = el('div', 'pact-row');
+    var bOn = el('button', 'tgl' + (p.on === false ? '' : ' on'), p.on === false ? '✕' : '✓');
+    bOn.type = 'button';
+    bOn.title = 'احتساب القطعة أو لا';
+    bOn.addEventListener('click', function () {
+      p.on = p.on === false;
+      save(); renderPieces(); renderHeader();
+    });
     var bE = el('button', 'iconbtn', '✎'); bE.type = 'button';
     bE.addEventListener('click', function () { startEdit(p.id); });
     var bD = el('button', 'iconbtn', '✕'); bD.type = 'button';
     bD.addEventListener('click', function () {
       if (confirm('أحذف «' + (p.name || 'قطعة') + '»؟')) deletePiece(p.id);
     });
-    act.appendChild(bE); act.appendChild(bD);
-    it.appendChild(info); it.appendChild(act);
+    act.appendChild(bOn); act.appendChild(bE); act.appendChild(bD);
+    top.appendChild(act);
+    info.appendChild(top);
+
+    var nums = el('div', 'prow');
+    [['L', 'الطول'], ['W', 'العرض'], ['qty', 'العدد']].forEach(function (f) {
+      var wrap = el('label', 'pcell');
+      wrap.appendChild(el('span', null, f[1]));
+      var inp = el('input');
+      inp.type = 'number'; inp.inputMode = 'decimal'; inp.step = f[0] === 'qty' ? '1' : '0.1';
+      inp.min = '0'; inp.value = p[f[0]];
+      inp.addEventListener('change', function () {
+        var v = parseFloat(inp.value);
+        if (!(v > 0)) { inp.value = p[f[0]]; return; }
+        p[f[0]] = f[0] === 'qty' ? Math.round(v) : v;
+        p.updated = Date.now();
+        save(); renderHeader();
+        if (currentTab === 'result') renderResult();
+      });
+      wrap.appendChild(inp);
+      nums.appendChild(wrap);
+    });
+    info.appendChild(nums);
+
+    var tags = el('div', 'ptags');
+    tags.appendChild(el('span', 'tag band', 'الحرف: ' + bandLabel(p.edges)));
+    if (p.grain && p.grain !== 'none') {
+      tags.appendChild(el('span', 'tag grain', 'العرق: ' + (p.grain === 'length' ? 'طول' : 'عرض')));
+    }
+    if (p.thick && p.thick !== job().settings.thick) tags.appendChild(el('span', 'tag', n1(p.thick) + ' مم'));
+    if (p.color) tags.appendChild(el('span', 'tag', esc(p.color)));
+    info.appendChild(tags);
+
+    it.appendChild(info);
     box.appendChild(it);
   });
 }
@@ -1205,7 +1270,7 @@ function computeJob(j) {
   var S = j.settings;
   var stocks = (j.stocks && j.stocks.length) ? j.stocks : [{ L: S.sheetW, W: S.sheetH, qty: 99 }];
   var groups = {}, order = [];
-  var allPieces = j.pieces.concat((j.backs || []).map(function (b) {
+  var allPieces = j.pieces.filter(function (p) { return p.on !== false; }).concat((j.backs || []).map(function (b) {
     return { id: b.id, name: 'ظهر', L: b.L, W: b.W, qty: b.qty, thick: 3, color: b.color || '', grain: 'none', edges: {}, isBack: true };
   }));
   allPieces.forEach(function (p) {
@@ -1880,7 +1945,7 @@ function init() {
     formState.grain = 'none'; syncGrainUI(); toast('قاع درج بسماكة 8 مم');
   });
   Array.prototype.forEach.call(document.querySelectorAll('.slot'), function (b) {
-    b.addEventListener('click', function () { formState.slot = b.getAttribute('data-slot'); renderSlots(); });
+    b.addEventListener('click', function () { clearTimeout(advTimer); formState.slot = b.getAttribute('data-slot'); renderSlots(); });
   });
 
   Array.prototype.forEach.call(document.querySelectorAll('#edgePick .ep'), function (b) {
