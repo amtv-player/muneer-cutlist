@@ -393,6 +393,18 @@ table.cl td.bandcell{font-size:12px;color:#5c4322}
       <div class="card-title">قطع الوظيفة <span class="pill" id="piecesCount">0</span></div>
       <div id="pieceList"></div>
     </div>
+
+    <div class="card">
+      <div class="card-title">الظهر (3 مم)</div>
+      <div class="hint" style="margin:0 0 8px">ظهر الخزانة بسماكة 3 مم، مقاسه بتحطه أنت. بياخد لوحه لحاله وما بينحسب مع 18 مم. بتقدر تضيف أكتر من مقاس بنفس الوظيفة.</div>
+      <div id="backList"></div>
+      <div class="hw-add">
+        <input type="number" id="bkL" placeholder="طول سم" step="0.1" min="1" inputmode="decimal">
+        <input type="number" id="bkW" placeholder="عرض سم" step="0.1" min="1" inputmode="decimal">
+        <input type="number" id="bkQty" placeholder="العدد" step="1" min="1" inputmode="numeric" value="1">
+        <button class="btn" id="bkAdd">أضف</button>
+      </div>
+    </div>
   </section>
 
   <!-- ============ tab: result ============ -->
@@ -529,6 +541,7 @@ function load() {
   store.colors = store.colors || [];
   store.names = store.names || [];
   store.jobs.forEach(function (j) {
+    if (!Array.isArray(j.backs)) j.backs = [];
     if (!Array.isArray(j.stocks) || !j.stocks.length) {
       var s0 = j.settings || DEFAULTS;
       j.stocks = [{ id: uid(), L: s0.sheetW || 210, W: s0.sheetH || 280, qty: 10 }];
@@ -545,7 +558,7 @@ function makeJob(name) {
     id: uid(), name: name || 'وظيفة جديدة', created: Date.now(), updated: Date.now(),
     settings: Object.assign({}, DEFAULTS),
     stocks: DEFAULT_STOCKS.map(function (x) { return { id: uid(), L: x.L, W: x.W, qty: x.qty }; }),
-    pieces: [], hardware: defaultHardware()
+    pieces: [], backs: [], hardware: defaultHardware()
   };
 }
 
@@ -606,6 +619,7 @@ function showTab(name) {
 }
 
 /* ---------------- piece form ---------------- */
+var AR_NUM = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 var EDGE_NAMES = { front: 'أمامي', back: 'خلفي', left: 'يسار', right: 'يمين' };
 var EDGE_ORDER = ['front', 'back', 'left', 'right'];
 
@@ -863,6 +877,30 @@ function setSetting(k, v) {
   j.settings[k] = v;
   j.updated = Date.now();
   save(); renderHeader();
+}
+
+function renderBacks() {
+  var j = job();
+  var box = $('backList');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!j.backs.length) {
+    box.appendChild(el('div', 'empty', 'ما في ظهر بعد. اكتب مقاسه فوق واضغط «أضف».'));
+    return;
+  }
+  j.backs.forEach(function (b) {
+    var row = el('div', 'pitem');
+    var info = el('div', 'pinfo');
+    info.appendChild(el('div', 'pname', 'ظهر 3 مم'));
+    info.appendChild(el('div', 'pdim', n1(b.L) + ' × ' + n1(b.W) + ' سم — ' + b.qty + ' قطعة'));
+    var del = el('button', 'iconbtn', '✕'); del.type = 'button';
+    del.addEventListener('click', function () {
+      j.backs = j.backs.filter(function (x) { return x.id !== b.id; });
+      save(); renderBacks(); renderHeader();
+    });
+    row.appendChild(info); row.appendChild(del);
+    box.appendChild(row);
+  });
 }
 
 function renderStocks() {
@@ -1134,7 +1172,10 @@ function computeJob(j) {
   var S = j.settings;
   var stocks = (j.stocks && j.stocks.length) ? j.stocks : [{ L: S.sheetW, W: S.sheetH, qty: 99 }];
   var groups = {}, order = [];
-  j.pieces.forEach(function (p) {
+  var allPieces = j.pieces.concat((j.backs || []).map(function (b) {
+    return { id: b.id, name: 'ظهر', L: b.L, W: b.W, qty: b.qty, thick: 3, color: b.color || '', grain: 'none', edges: {}, isBack: true };
+  }));
+  allPieces.forEach(function (p) {
     var c = (p.color || '').trim() || 'بدون لون';
     var key = n1(p.thick || S.thick) + '|' + c;
     if (!groups[key]) { groups[key] = []; order.push(key); }
@@ -1172,7 +1213,7 @@ function computeJob(j) {
     var usable = Math.max(0, (st.L - 2 * S.trim)) * Math.max(0, (st.W - 2 * S.trim)) / 10000;
     var groupWaste = sheets.length ? Math.max(0, (1 - area / (sheets.length * usable)) * 100) : 0;
     out.groups.push({
-      color: c, thick: thick, pieces: pieces, sheets: sheets, boards: sheets.length, stock: st,
+      color: c, thick: thick, isBack: !!(pieces[0] && pieces[0].isBack), pieces: pieces, sheets: sheets, boards: sheets.length, stock: st,
       altBoards: alt.length, freeBoards: free.length, tape: tape, count: count, area: area,
       wastePct: groupWaste, usable: usable
     });
@@ -1182,12 +1223,21 @@ function computeJob(j) {
     out.totalPieces += count;
     out.totalArea += area;
   });
+  out.backs = out.groups.filter(function (g) { return g.isBack; });
+  out.groups = out.groups.filter(function (g) { return !g.isBack; });
+  out.backBoards = out.backs.reduce(function (a, g) { return a + g.boards; }, 0);
+  out.backArea = out.backs.reduce(function (a, g) { return a + g.area; }, 0);
+  out.totalBoards = out.groups.reduce(function (a, g) { return a + g.boards; }, 0);
+  out.altBoards = out.groups.reduce(function (a, g) { return a + g.altBoards; }, 0);
+  out.totalTape = out.groups.reduce(function (a, g) { return a + g.tape; }, 0);
+  out.totalPieces = out.groups.reduce(function (a, g) { return a + g.count; }, 0);
+  out.totalArea = out.groups.reduce(function (a, g) { return a + g.area; }, 0);
   out.byThick = [];
   var tmap = {};
   out.groups.forEach(function (g) {
     var k = n1(g.thick);
-    if (!tmap[k]) { tmap[k] = { thick: g.thick, boards: 0, area: 0, pieces: 0 }; out.byThick.push(tmap[k]); }
-    tmap[k].boards += g.boards; tmap[k].area += g.area; tmap[k].pieces += g.count;
+    if (!tmap[k]) { tmap[k] = { thick: g.thick, boards: 0, area: 0, pieces: 0, usable: 0 }; out.byThick.push(tmap[k]); }
+    tmap[k].boards += g.boards; tmap[k].area += g.area; tmap[k].pieces += g.count; tmap[k].usable += g.usable * g.boards;
   });
   out.byThick.sort(function (a, b) { return b.thick - a.thick; });
   var usableTotal = 0;
@@ -1234,10 +1284,18 @@ function renderResult() {
   cmp.innerHTML = '<b>مقارنة الطرق:</b> قص مبسط = ' + (S.mode === 'simple' ? R.totalBoards : R.altBoards) + ' لوح · قص متقدم = ' + (S.mode === 'advanced' ? R.totalBoards : R.altBoards) + ' لوح. المخططات تحت محسوبة بـ<b>' + modeName + '</b>.';
   sec1.appendChild(cmp);
 
+  if (R.backs.length) {
+    var bsum = el('div', 'note-box');
+    bsum.innerHTML = '<b>الظهر (3 مم):</b> ' + R.backs.map(function (g) {
+      return g.boards + ' لوح · ' + g.count + ' قطعة · ' + n1(g.area) + ' م²';
+    }).join(' · ') + ' — محسوب لحاله خارج ألواح 18 مم.';
+    sec1.appendChild(bsum);
+  }
   if (R.byThick.length > 1) {
     var tt = el('div', 'note-box');
     tt.innerHTML = '<b>حسب السماكة:</b> ' + R.byThick.map(function (t) {
-      return 'سماكة ' + n1(t.thick) + ' مم: ' + t.boards + ' لوح · ' + t.pieces + ' قطعة · ' + n1(t.area) + ' م²';
+      var w = t.usable ? Math.max(0, (1 - t.area / t.usable) * 100) : 0;
+      return 'سماكة ' + n1(t.thick) + ' مم: ' + t.boards + ' لوح · ' + t.pieces + ' قطعة · ' + n1(t.area) + ' م² · هدر ' + n1(w) + '%';
     }).join('<br>') + '<br>الألواح الرقيقة (ظهر، قواطع درج) محسوبة لحالها، ما بتنخلط مع ألواح 18 مم.';
     sec1.appendChild(tt);
   }
@@ -1326,9 +1384,41 @@ function renderResult() {
   });
   out.appendChild(sec4);
 
+  /* --- back panels --- */
+  var secNo = 4;
+  if (R.backs.length) {
+    secNo++;
+    var secB = el('div', 'doc-sec');
+    secB.appendChild(el('h3', null, AR_NUM[secNo] + '. الظهر — 3 مم'));
+    var bn = el('div', 'settings-line');
+    bn.innerHTML = 'الظهر محسوب لحاله على لوح 3 مم: <b>' + R.backBoards + '</b> لوح — ما بينحسب مع ألواح 18 مم ولا بينخلط معها.';
+    secB.appendChild(bn);
+    var bt = el('table', 'cl');
+    bt.innerHTML = '<thead><tr><th>القطعة</th><th>الطول والعرض، سم</th><th>العدد</th><th>المادة</th></tr></thead>';
+    var btb = el('tbody');
+    R.backs.forEach(function (g) {
+      g.pieces.forEach(function (p) {
+        var tr = el('tr');
+        tr.appendChild(el('td', 'nm', esc(p.name || 'ظهر')));
+        tr.appendChild(el('td', null, n1(p.L) + ' × ' + n1(p.W)));
+        tr.appendChild(el('td', null, String(p.qty)));
+        tr.appendChild(el('td', null, '3 مم'));
+        btb.appendChild(tr);
+      });
+    });
+    bt.appendChild(btb);
+    secB.appendChild(bt);
+    R.backs.forEach(function (g) {
+      g.sheets.forEach(function (s2, i2) {
+        secB.appendChild(sheetBlock(s2, S, i2 + 1, 'ظهر 3 مم', j, g, R.colorCount, g.stock));
+      });
+    });
+    out.appendChild(secB);
+  }
+
   /* --- hardware --- */
   var sec5 = el('div', 'doc-sec');
-  sec5.appendChild(el('h3', null, '٥. العتاد'));
+  sec5.appendChild(el('h3', null, AR_NUM[++secNo] + '. العتاد'));
   var any = j.hardware.filter(function (h) { return (h.name || '').trim(); });
   if (!any.length) {
     sec5.appendChild(el('div', 'empty', 'ما في عتاد مكتوب. تكتبه من تبويب «الإعدادات».'));
@@ -1344,7 +1434,7 @@ function renderResult() {
 
   /* --- notes --- */
   var sec6 = el('div', 'doc-sec');
-  sec6.appendChild(el('h3', null, '٦. ملاحظات'));
+  sec6.appendChild(el('h3', null, AR_NUM[++secNo] + '. ملاحظات'));
   var ul = el('ul', 'doc-notes');
   var notes = [
     'القياسات بالسنتيمتر، وكل قص يأخذ سماكة المنشار ' + S.kerf + ' مم.',
@@ -1695,11 +1785,14 @@ function seedDemo() {
     P('أرضية', 196.4, 50, 1, E(1, 1, 0, 0)),
     P('رف علوي متواصل', 196.4, 50, 1, E(1, 1, 0, 0)),
     P('قاطع راسي', 176.6, 50, 3, E(1, 1, 0, 0)),
-    P('ظهر', 200, 200, 1, E(0, 0, 0, 0), 'none', 3),
     P('قاع درج', 48, 44.5, 2, E(0, 0, 0, 0), 'none', 8),
     P('رفوف عمود 2', 43.4, 50, 5, E(1, 0, 0, 0), 'width'),
     P('رفوف عمود 3', 43.4, 50, 5, E(1, 0, 0, 0), 'width'),
     P('وجه درج', 51.1, 19.7, 2, E(1, 1, 1, 1), 'none')
+  ];
+  j.backs = [
+    { id: uid(), L: 200, W: 200, qty: 1 },
+    { id: uid(), L: 98, W: 200, qty: 2 }
   ];
   j.hardware = [
     { id: uid(), name: 'قضبان (قضيب تعليق)', qty: 2 },
@@ -1716,6 +1809,7 @@ function seedDemo() {
 function renderAll() {
   renderHeader();
   renderPieces();
+  renderBacks();
   renderSettings();
   renderDatalists();
   if (currentTab === 'result') renderResult();
@@ -1774,6 +1868,13 @@ function init() {
   });
   $('sLabels').addEventListener('change', function () { setSetting('labels', this.checked); if (currentTab === 'result') renderResult(); });
   $('sOneSheet').addEventListener('change', function () { setSetting('oneSheet', this.checked); if (currentTab === 'result') renderResult(); });
+  $('bkAdd').addEventListener('click', function () {
+    var L = parseFloat($('bkL').value), W = parseFloat($('bkW').value), q = parseInt($('bkQty').value, 10) || 1;
+    if (!(L > 0) || !(W > 0)) { toast('اكتب طول وعرض الظهر'); return; }
+    job().backs.push({ id: uid(), L: L, W: W, qty: q });
+    $('bkL').value = ''; $('bkW').value = ''; $('bkQty').value = '1';
+    save(); renderBacks(); renderHeader();
+  });
   $('stAdd').addEventListener('click', function () {
     var L = parseFloat($('stL').value), W = parseFloat($('stW').value), q = parseInt($('stQty').value, 10) || 1;
     if (!(L > 0) || !(W > 0)) { toast('اكتب طول وعرض اللوح'); return; }
