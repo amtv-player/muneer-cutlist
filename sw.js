@@ -11,6 +11,10 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET') return;
+  if (req.url.indexOf('version.json') >= 0) {
+    e.respondWith(fetch(req).catch(function () { return new Response('{}', { headers: { 'Content-Type': 'application/json' } }); }));
+    return;
+  }
   var isDoc = req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0;
   if (isDoc) {
     e.respondWith(fetch(req).then(function (res) {
