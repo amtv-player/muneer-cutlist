@@ -467,6 +467,9 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .bcbtn{flex:1;padding:10px 0;font-size:16px;font-weight:800;border:2px solid var(--band);border-radius:10px;background:#fffdf7;color:var(--ink);font-family:inherit}
 .bcbtn.on{background:var(--band);color:#fff}
 
+.sheetwrap .sname{display:flex;align-items:center;gap:6px}
+.scolor{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #9a8464;flex:0 0 auto}
+
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2102,11 +2105,39 @@ function sheetReason(s, S, group, colorCount) {
 
 var SIZE_COLORS = ['#f7e7b0', '#d9ead3', '#f4cfcf', '#cfe2f3', '#e4d7f2', '#fce0c4', '#cfe8e4', '#e9eec9', '#f7d6e6', '#e6ddc4'];
 
+function colorHex(name) {
+  var n = String(name || '').trim();
+  if (!n) return '#fbf7ee';
+  var map = [
+    [/هلو|بيج|cream|beige/i, '#f6ecd2'],
+    [/أبيض|ابيض|white/i, '#fbfbf7'],
+    [/أزرق|ازرق|blue/i, '#dbe8f5'],
+    [/أخضر|اخضر|green/i, '#dcecd9'],
+    [/أحمر|احمر|red/i, '#f6dcd9'],
+    [/رمادي|gray|grey/i, '#e6e6e3'],
+    [/بني|wood|brown/i, '#e8d6bd'],
+    [/أسود|اسود|black/i, '#d9d9d6'],
+    [/أصفر|اصفر|yellow/i, '#f8efc4'],
+    [/وردي|pink/i, '#f8dde6'],
+    [/بنفسج|purple/i, '#e6dcf4']
+  ];
+  for (var i = 0; i < map.length; i++) if (map[i][0].test(n)) return map[i][1];
+  var h = 0;
+  for (var k = 0; k < n.length; k++) h = (h * 31 + n.charCodeAt(k)) % 360;
+  return 'hsl(' + h + ', 42%, 88%)';
+}
+
 function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
   var wrap = el('div', 'sheetwrap');
   var stk = stock || { L: S.sheetW, W: S.sheetH };
-  wrap.appendChild(el('div', 'sname', 'لوح ' + index + ' — ' + esc(color) + ' — ' + stk.L + '×' + stk.W + ' سم'));
+  var sn = el('div', 'sname');
+  var chip = el('span', 'scolor');
+  chip.style.background = colorHex(color);
+  sn.appendChild(chip);
+  sn.appendChild(document.createTextNode('لوح ' + index + ' — ' + esc(color) + ' — ' + stk.L + '×' + stk.W + ' سم'));
+  wrap.appendChild(sn);
   var sh = el('div', 'sheet');
+  sh.style.background = colorHex(color);
   sh.style.paddingBottom = (stk.W / stk.L * 100) + '%';
   var inner = el('div', 'sheetinner');
   sh.appendChild(inner);
