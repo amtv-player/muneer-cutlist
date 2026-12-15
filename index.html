@@ -1947,12 +1947,14 @@ function renderResult() {
     return 'سماكة ' + n1(t.thick) + ' مم: ' + t.boards + ' لوح';
   }).join(' · ') + '<br>' + R.groups.map(function (g) { return esc(g.color) + ' ' + n1(g.thick) + 'مم: ' + g.boards; }).join(' · ');
   sec4.appendChild(totalNote);
+  var boardNo = 0;
   R.groups.forEach(function (g) {
     var gh = el('div', 'hint', '<b>' + esc(g.color) + ' — ' + n1(g.thick) + ' مم</b> — ' + g.boards + ' لوح');
     gh.style.marginTop = '12px';
     sec4.appendChild(gh);
-    g.sheets.forEach(function (s, i) {
-      sec4.appendChild(sheetBlock(s, S, i + 1, g.color, j, g, R.colorCount, g.stock));
+    g.sheets.forEach(function (s) {
+      boardNo += 1;
+      sec4.appendChild(sheetBlock(s, S, boardNo, g.color, j, g, R.colorCount, g.stock));
     });
   });
   out.appendChild(sec4);
@@ -2821,4 +2823,4 @@ else init();
 
 </script>
 </body>
-  </html>
+    </html>
