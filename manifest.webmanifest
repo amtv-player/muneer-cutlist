@@ -1,0 +1,11 @@
+{
+  "name": "النجار الذكي — منير ديكور",
+  "short_name": "النجار الذكي",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f1e6",
+  "theme_color": "#f7f1e6",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": []
+}
