@@ -204,7 +204,7 @@ table.cl td.bandcell{font-size:12px;color:#5c4322}
 .sheet{position:relative;width:100%;max-width:330px;margin:0 auto;background:#fbf7ee;border:1.5px solid var(--brown);height:0;overflow:hidden}
 .sheetinner{position:absolute;inset:0}
 .sheet .p{position:absolute;background:var(--tan);border:1px solid #7c6142;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.sheet .p span{font-size:10px;font-weight:700;color:#5b4326}
+.sheet .p span{font-size:1em;font-weight:700;color:#5b4326}
 .sheet .p.odd{background:var(--tan-2)}
 .sheet .off{position:absolute;background:repeating-linear-gradient(45deg,#efe9dc,#efe9dc 5px,#e3dccb 5px,#e3dccb 10px);border:1px dashed #b9a582;display:flex;align-items:center;justify-content:center;font-size:10px;color:#8a7a63;text-align:center;padding:2px}
 .sheet .trimzone{position:absolute;border:1px dashed #d3c3a2}
@@ -472,6 +472,19 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 
 .colchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .cchip{padding:8px 12px;font-size:13px;font-weight:700;border:1.5px solid #9a8464;border-radius:20px;color:#3b2b18;font-family:inherit}
+
+/* board drawing: dimensions + zoom */
+.sheetwrap{position:relative}
+.dimtop{text-align:center;font-size:11px;font-weight:700;color:#6b4423;margin:2px 0 2px;letter-spacing:.5px}
+.sheetrow{display:flex;align-items:stretch;gap:4px;overflow-x:auto}
+.sheetrow .sheet{flex:0 0 auto}
+.dimleft{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:11px;font-weight:700;color:#6b4423;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.zoomrow{display:flex;align-items:center;gap:8px;margin:10px 0 2px}
+.zoomlbl{font-size:13px;font-weight:700;color:#7a6a52;flex:1}
+.zbtn{width:44px;height:40px;font-size:20px;font-weight:800;border:2px solid var(--band);border-radius:10px;background:#fffdf7;color:var(--ink);font-family:inherit}
+.zval{min-width:52px;text-align:center;font-weight:800;font-size:14px;color:#4a3722}
+.plabel.tiny{font-size:7px;line-height:1}
+.plabel.tiny i{font-size:7px}
 
 </style>
 
@@ -1947,6 +1960,20 @@ function renderResult() {
     return 'سماكة ' + n1(t.thick) + ' مم: ' + t.boards + ' لوح';
   }).join(' · ') + '<br>' + R.groups.map(function (g) { return esc(g.color) + ' ' + n1(g.thick) + 'مم: ' + g.boards; }).join(' · ');
   sec4.appendChild(totalNote);
+  var zrow = el('div', 'zoomrow');
+  zrow.appendChild(el('div', 'zoomlbl', 'تكبير الرسم'));
+  var zout = el('button', 'zbtn', '−'); zout.type = 'button';
+  var zin = el('button', 'zbtn', '+'); zin.type = 'button';
+  var zval = el('div', 'zval', Math.round((parseFloat(S.drawZoom) || 1) * 100) + '%');
+  var setZoom = function (v) {
+    var jj = job();
+    jj.settings.drawZoom = Math.max(0.7, Math.min(2.5, Math.round(v * 10) / 10));
+    save(); renderResult();
+  };
+  zout.addEventListener('click', function () { setZoom((parseFloat(S.drawZoom) || 1) - 0.2); });
+  zin.addEventListener('click', function () { setZoom((parseFloat(S.drawZoom) || 1) + 0.2); });
+  zrow.appendChild(zout); zrow.appendChild(zval); zrow.appendChild(zin);
+  sec4.appendChild(zrow);
   var boardNo = 0;
   R.groups.forEach(function (g) {
     var gh = el('div', 'hint', '<b>' + esc(g.color) + ' — ' + n1(g.thick) + ' مم</b> — ' + g.boards + ' لوح');
@@ -2142,10 +2169,19 @@ function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
   sn.appendChild(chip);
   sn.appendChild(document.createTextNode('لوح ' + index + ' — ' + esc(color) + ' — ' + stk.L + '×' + stk.W + ' سم'));
   wrap.appendChild(sn);
+  var zoom = Math.max(0.7, Math.min(2.5, parseFloat(S.drawZoom) || 1));
   var sh = el('div', 'sheet');
   sh.style.background = colorHex(color);
-  sh.style.paddingBottom = (stk.W / stk.L * 100) + '%';
+  var bw = Math.round(316 * zoom);
+  sh.style.width = bw + 'px';
+  sh.style.maxWidth = 'none';
+  sh.style.height = Math.round(bw * (stk.W / stk.L)) + 'px';
+  sh.style.paddingBottom = '0';
+  var sheetRow = el('div', 'sheetrow');
+  sheetRow.appendChild(el('div', 'dimleft', n1(stk.W) + ' سم'));
+  wrap.appendChild(el('div', 'dimtop', n1(stk.L) + ' سم'));
   var inner = el('div', 'sheetinner');
+  inner.style.fontSize = (Math.round(9.5 * zoom * 10) / 10) + 'px';
   sh.appendChild(inner);
   var W = stk.L, H = stk.W;
   function pct(v, total) { return (v / total * 100) + '%'; }
@@ -2169,10 +2205,10 @@ function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
       var dim = n1(pc.p ? pc.p.L : pc.w) + '×' + n1(pc.p ? pc.p.W : pc.h);
       if (pc.w >= 14 && pc.h >= 11) {
         d.appendChild(el('span', 'plabel', '<b>' + pc.num + '</b>' + (nm ? ' ' + esc(nm) : '') + '<i>' + dim + '</i>'));
-      } else if (pc.w >= 8 && pc.h >= 5) {
+      } else if (pc.w >= 7 && pc.h >= 4.5) {
         d.appendChild(el('span', 'plabel small', '<i>' + dim + '</i>'));
-      } else if (pc.w >= 5 && pc.h >= 3.5) {
-        d.appendChild(el('span', 'plabel small', String(pc.num)));
+      } else {
+        d.appendChild(el('span', 'plabel tiny', '<i>' + dim + '</i>'));
       }
     } else if (pc.w > 7 && pc.h > 4) {
       d.appendChild(el('span', null, String(pc.num)));
@@ -2199,7 +2235,8 @@ function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
     }
     inner.appendChild(o);
   }
-  wrap.appendChild(sh);
+  sheetRow.appendChild(sh);
+  wrap.appendChild(sheetRow);
   var note = el('div', 'offnote');
   var usedM2 = (s.used || 0) / 10000;
   var areaM2 = ((s.uw || 0) * (s.uh || 0)) / 10000;
@@ -2823,4 +2860,4 @@ else init();
 
 </script>
 </body>
-    </html>
+               </html>
