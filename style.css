@@ -426,7 +426,7 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .sheetsize .szpresets button.on{background:var(--band);color:#fff}
 
 /* boards table */
-.bhead,.brow{display:grid;grid-template-columns:1fr 1fr 1fr 0.7fr 34px;gap:6px;align-items:center}
+.bhead,.brow{display:grid;grid-template-columns:1fr 0.9fr 0.9fr 0.9fr 0.6fr 30px;gap:5px;align-items:center}
 .bhead{font-size:12px;color:#8a7554;font-weight:700;padding:0 2px 4px}
 .brow input{padding:11px 6px;font-size:16px;font-weight:700;text-align:center;border:2px solid var(--band);border-radius:10px;background:#fffdf7;font-family:inherit;color:var(--ink);width:100%;min-width:0}
 .brow .bx{border:none;background:transparent;font-size:18px;color:#a08c6c;padding:0}
