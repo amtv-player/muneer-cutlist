@@ -3,7 +3,7 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 25;
+var APP_VERSION = 28;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'simple', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -610,6 +610,7 @@ function renderSettings() {
   $('sOneSheet').checked = !!s.oneSheet;
   renderStocks();
   renderInv();
+  if (window.NJX && NJX.renderShapes) NJX.renderShapes();
   Array.prototype.forEach.call(document.querySelectorAll('#themeRow .themebtn'), function (b) {
     b.classList.toggle('on', b.getAttribute('data-theme') === (store.theme || 'brown'));
   });
@@ -749,6 +750,7 @@ function renderInv() {
     box.appendChild(row);
   });
 }
+
 
 function renderHardware() {
   var j = job();
@@ -2111,14 +2113,24 @@ function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
 
   if (s.strips && s.strips.length) {
     var steps = el('div', 'steps');
-    var html = '<b>خطوات القص:</b><br>';
-    var lines = s.strips.filter(function (st) { return st.items.length; }).map(function (st, i) {
-      var parts = {};
-      st.items.forEach(function (o) { var k = n1(o.w); parts[k] = (parts[k] || 0) + 1; });
-      var txt = Object.keys(parts).map(function (k) { return parts[k] + ' × ' + k; }).join(' + ');
-      return 'شريحة ' + (i + 1) + ': عرض ' + n1(st.h) + ' سم بطول اللوح → قطع: ' + txt + ' سم';
+    var n = 0;
+    var html = '<b>خطوات القص على هذا اللوح:</b><br>' +
+      '<span class="stepnote">ابدأ من طرف اللوح. كل شريحة بتفصل عن اللي بعدها، وبعدها بتقص قطع الشريحة.</span><br>';
+    s.strips.filter(function (st) { return st.items.length; }).forEach(function (st) {
+      n += 1;
+      html += '<b>' + n + ')</b> قِس ' + n1(st.h) + ' سم على جهة الطول (' + n1(stk.W) + ' سم) وارسم خط بعرض اللوح كامل، واقصص الشريحة.<br>';
+      var parts = {}, order = [];
+      st.items.forEach(function (o) {
+        var k = n1(o.w);
+        if (!(k in parts)) { parts[k] = 0; order.push(k); }
+        parts[k] += 1;
+      });
+      var txt = order.map(function (k) { return (parts[k] > 1 ? parts[k] + ' × ' : '') + k; }).join(' · ');
+      n += 1;
+      html += '<b>' + n + ')</b> من هالشريحة اقصص: ' + txt + ' سم (المجموع ' + n1(st.usedW ? st.usedW - (S.kerf / 10) : 0) + ' سم).<br>';
+      var tail = (s.uw || 0) - (st.usedW - (S.kerf / 10));
+      if (tail > 3) html += '<span class="stepnote">باقي بالشريحة ' + n1(tail) + ' × ' + n1(st.h) + ' سم — خليه بالبقايا.</span><br>';
     });
-    html += lines.join('<br>');
     steps.innerHTML = html;
     wrap.appendChild(steps);
   }
@@ -2851,6 +2863,7 @@ function init() {
     $('invName').value = ''; $('invL').value = ''; $('invW').value = ''; $('invColor').value = ''; $('invQty').value = '1';
     toast('انضافت للمخزون');
   });
+  if (window.NJX && NJX.init) NJX.init();
   if ($('btnBackup')) $('btnBackup').addEventListener('click', backupAll);
   if ($('btnRestore')) $('btnRestore').addEventListener('click', function () { var f = $('restoreFile'); if (f) f.click(); });
   if ($('restoreFile')) {
@@ -2969,4 +2982,12 @@ function init() {
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 else init();
 
+
+/* واجهة للملفات الإضافية (extras.js): القوالب والكاميرا والرسمة ثلاثية الأبعاد */
+window.NJAPI = {
+  job: job, save: save, uid: uid, num: num, n1: n1, el: el, esc: esc, toast: toast,
+  $: $, boardColors: boardColors, renderGrid: renderGrid, renderHeader: renderHeader,
+  renderBacks: renderBacks, renderPieces: renderPieces, renderResult: renderResult,
+  renderAll: renderAll, isResult: function () { return currentTab === 'result'; }
+};
 })();
