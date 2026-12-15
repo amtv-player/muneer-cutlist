@@ -555,3 +555,8 @@ html[data-theme="rose"]{
 .hw-add .haf input{width:100%;min-width:0;text-align:center}
 .hw-add .btn{flex:0 0 auto;padding:0 14px;min-height:44px}
 .tab{padding-bottom:18px}
+
+/* صفوف الإكسسوارات: الاسم ياخد المساحة كلها حتى ما ينقص */
+.hwrow{display:flex;gap:8px;align-items:center}
+.hwrow .hw-name{flex:1 1 auto;min-width:0;font-size:15px}
+.hwrow .hw-qty{flex:0 0 74px;width:74px}
