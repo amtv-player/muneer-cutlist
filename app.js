@@ -3,7 +3,7 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 20;
+var APP_VERSION = 21;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'simple', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -804,46 +804,54 @@ function packSimpleCore(insts, S, ignoreGrain, orderIdx, perm) {
   var kerf = S.kerf / 10, trim = S.trim;
   var uw = S.sheetW - 2 * trim, uh = S.sheetH - 2 * trim;
   var list = (perm ? perm.map(function (i) { return insts[i]; }) : insts.slice().sort(ORDERS[orderIdx])).map(function (it) {
-    var o = orients(it.p, ignoreGrain)[0];
-    if (o.w > uw + 1e-9 || o.h > uh + 1e-9) {
-      var alt = orients(it.p, ignoreGrain)[1];
-      if (alt && alt.w <= uw + 1e-9 && alt.h <= uh + 1e-9) o = alt;
-    }
-    return { it: it, w: o.w, h: o.h };
+    var all = orients(it.p, ignoreGrain);
+    var fit = all.filter(function (o) { return o.w <= uw + 1e-9 && o.h <= uh + 1e-9; });
+    if (!fit.length) fit = [all[0]];
+    return { it: it, opts: fit };
   });
   var sheets = [];
 
   function newSheet() { var s = { strips: [], usedH: 0 }; sheets.push(s); return s; }
 
-  list.forEach(function (o) {
+  list.forEach(function (item) {
+    // 1) حطها بذيل شريحة موجودة إذا بتضبط، بأي اتجاه يسمح به العرق
     var best = null;
-    sheets.forEach(function (s) {
+    sheets.forEach(function (s, si) {
       s.strips.forEach(function (st) {
-        if (o.h <= st.h + 1e-9 && st.usedW + o.w <= uw + 1e-9) {
-          var score = (st.h - o.h) * 100 + (uw - st.usedW - o.w);
-          if (!best || score < best.score) best = { st: st, score: score };
-        }
+        item.opts.forEach(function (o) {
+          if (o.h <= st.h + 1e-9 && st.usedW + o.w <= uw + 1e-9) {
+            var score = (st.h - o.h) * 1000 + (uw - st.usedW - o.w);
+            if (!best || score < best.score) best = { st: st, score: score, w: o.w, h: o.h };
+          }
+        });
       });
     });
     if (best) {
-      o.x = best.st.usedW; o.strip = best.st;
-      best.st.items.push(o); best.st.usedW += o.w + kerf;
+      var pc1 = { it: item.it, w: best.w, h: best.h, x: best.st.usedW, strip: best.st };
+      best.st.items.push(pc1); best.st.usedW += best.w + kerf;
       return;
     }
-    // open a new strip: sheet with the least free height that still fits (best fit)
+    // 2) افتح شريحة جديدة: أنسب ورقة وأفضل اتجاه (أقل فراغ يضيع)
     var target = null;
     sheets.forEach(function (s) {
       var free = uh - s.usedH;
-      if (free + 1e-9 >= o.h) {
-        if (!target || free < target.free) target = { s: s, free: free };
-      }
+      item.opts.forEach(function (o) {
+        if (o.h <= free + 1e-9) {
+          var score = (free - o.h) * 1000 + (uw - o.w);
+          if (!target || score < target.score) target = { s: s, free: free, score: score, w: o.w, h: o.h };
+        }
+      });
     });
-    if (!target) { var ns = newSheet(); target = { s: ns, free: uh }; }
-    var st = { h: o.h, items: [], usedW: 0, y: target.s.usedH };
+    if (!target) {
+      var ns = newSheet();
+      var o0 = item.opts[0];
+      target = { s: ns, free: uh, w: o0.w, h: o0.h };
+    }
+    var st = { h: target.h, items: [], usedW: 0, y: target.s.usedH };
     target.s.strips.push(st);
-    target.s.usedH = st.y + o.h;
-    o.x = 0; o.strip = st;
-    st.items.push(o); st.usedW = o.w + kerf;
+    target.s.usedH = st.y + target.h;
+    var pc2 = { it: item.it, w: target.w, h: target.h, x: 0, strip: st };
+    st.items.push(pc2); st.usedW = target.w + kerf;
   });
 
   return sheets.map(function (s) {
