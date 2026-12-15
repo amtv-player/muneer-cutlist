@@ -3,8 +3,8 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 19;
-var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'advanced', labels: true, oneSheet: false };
+var APP_VERSION = 20;
+var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'simple', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
 var store = { jobs: [], activeId: null, colors: [], names: [] };
@@ -38,6 +38,15 @@ function load() {
   if (store.draft && typeof store.draft === 'object') draft = { L: store.draft.L || '', W: store.draft.W || '', qty: store.draft.qty || '' };
   store.colors = store.colors || [];
   store.names = store.names || [];
+  if (!store.neat3) {
+    store.jobs.forEach(function (j) {
+      if (!j.settings) return;
+      j.settings.mode = 'simple';
+      j.settings.variant = 0;
+    });
+    store.neat3 = 1;
+    try { save(); } catch (e4) {}
+  }
   store.jobs.forEach(function (j) {
     if (!Array.isArray(j.backs)) j.backs = [];
     if (!Array.isArray(j.leftovers)) j.leftovers = [];
@@ -1060,14 +1069,23 @@ function packCandidatesAll(insts, S, ignoreGrain, mode) {
   });
   var pref = mode === 'simple' ? 'simple' : 'advanced';
   out.sort(function (A, B) {
+    var pa = A.tag === pref ? 0 : 1, pb = B.tag === pref ? 0 : 1;
+    if (pa !== pb) return pa - pb;
     var a = A.r, b = B.r;
     if (a.length !== b.length) return a.length - b.length;
-    var dw = totalWaste(a) - totalWaste(b);
-    if (Math.abs(dw) > 0.3) return dw;
-    if (A.tag !== B.tag) return A.tag === pref ? -1 : 1;
-    return layoutSimilarity(a) - layoutSimilarity(b);
+    return totalWaste(a) - totalWaste(b);
   });
-  var res = out.map(function (x) { return x.r; });
+  out.forEach(function (x) { x.r.__fam = x.tag; });
+  // الأول: أفضل ترتيب من العائلة المختارة، التاني: أفضل ترتيب من العائلة التانية، وبعدها الباقي
+  var bestPref = null, bestOther = null;
+  out.forEach(function (x) {
+    if (x.tag === pref) { if (!bestPref) bestPref = x; }
+    else if (!bestOther) bestOther = x;
+  });
+  var res = [];
+  if (bestPref) res.push(bestPref.r);
+  if (bestOther) res.push(bestOther.r);
+  out.forEach(function (x) { if (x !== bestPref && x !== bestOther) res.push(x.r); });
   return res.length ? res : [[]];
 }
 
@@ -1319,7 +1337,7 @@ function computeJob(j) {
       var sheets = g.cands[Math.min(v, g.cands.length - 1)] || [];
       var usable = g.usable;
       var gWaste = sheets.length ? Math.max(0, (1 - g.area / (sheets.length * usable)) * 100) : 0;
-      var copy = Object.assign({}, g, { sheets: sheets, boards: sheets.length, wastePct: gWaste });
+      var copy = Object.assign({}, g, { sheets: sheets, boards: sheets.length, wastePct: gWaste, family: sheets.__fam || (sheets[0] && sheets[0].strips ? 'simple' : 'advanced') });
       delete copy.cands;
       gs.push(copy);
       if (!g.isBack) {
@@ -1330,7 +1348,8 @@ function computeJob(j) {
         countAll += g.count;
       }
     });
-    out.variants.push({ groups: gs, boards: boards, wastePct: usableAll ? Math.max(0, (1 - areaAll / usableAll) * 100) : 0, tape: tapeAll, pieces: countAll, area: areaAll });
+    var famAll = gs.filter(function (g) { return !g.isBack && g.family; });
+    out.variants.push({ groups: gs, boards: boards, wastePct: usableAll ? Math.max(0, (1 - areaAll / usableAll) * 100) : 0, tape: tapeAll, pieces: countAll, area: areaAll, family: famAll.length && famAll.every(function (g) { return g.family === 'simple'; }) ? 'simple' : 'advanced' });
   }
   out.variantCount = out.variants.length;
   out.variant = Math.min(Math.max(0, S.variant || 0), out.variantCount - 1);
@@ -1402,7 +1421,7 @@ function renderResult() {
   }
   var R = computeJob(j);
   var S = j.settings;
-  var modeName = S.mode === 'advanced' ? 'قص متقدم' : 'قص مبسط';
+  var modeName = S.mode === 'advanced' ? 'قص اقتصادي' : 'قص مرتب';
   var sig = cutSignature(j);
   if (j.cutSig !== sig) { j.cut = {}; j.cutSig = sig; save(); }
 
@@ -1443,7 +1462,8 @@ function renderResult() {
     vb.appendChild(el('div', 'varlabel', 'ترتيب القص:'));
     var chips = el('div', 'varchips');
     R.variants.forEach(function (vv, i) {
-      var chip = el('button', 'varchip' + (i === R.variant ? ' on' : ''), (i + 1) + ') ' + vv.boards + ' لوح · هدر ' + n1(vv.wastePct) + '%');
+      var famName = vv.family === 'simple' ? 'مرتب' : 'اقتصادي';
+      var chip = el('button', 'varchip' + (i === R.variant ? ' on' : ''), (i + 1) + ') ' + famName + ' — ' + vv.boards + ' لوح · هدر ' + n1(vv.wastePct) + '%');
       chip.type = 'button';
       chip.addEventListener('click', function () {
         setSetting('variant', i);
@@ -1464,7 +1484,16 @@ function renderResult() {
   }
 
   var cmp = el('div', 'note-box');
-  cmp.innerHTML = '<b>مقارنة الطرق:</b> قص مبسط = ' + (S.mode === 'simple' ? R.totalBoards : R.altBoards) + ' لوح · قص متقدم = ' + (S.mode === 'advanced' ? R.totalBoards : R.altBoards) + ' لوح. المخططات تحت محسوبة بـ<b>' + modeName + '</b>.';
+  var neatV = null, tightV = null;
+  R.variants.forEach(function (vv) { if (vv.family === 'simple' && !neatV) neatV = vv; if (vv.family !== 'simple' && !tightV) tightV = vv; });
+  var cmpTxt = '<b>الترتيب مرتب أولًا:</b> القص بشرائح مستقيمة على المنشار، كل شريحة من طرف اللوح للطرف التاني.';
+  if (neatV && tightV && tightV.boards < neatV.boards) {
+    cmpTxt += '<br>الترتيب الاقتصادي بيوفّر ' + (neatV.boards - tightV.boards) + ' لوح (' + tightV.boards + ' بدل ' + neatV.boards + '، هدر ' + n1(tightV.wastePct) + '% بدل ' + n1(neatV.wastePct) + '%) بس القص فيه أدقّ وأبطأ — اختاره من الأزرار فوق إذا بدك توفّر لوح.';
+  } else if (neatV && tightV) {
+    cmpTxt += '<br>الترتيب الاقتصادي بنفس عدد الألواح (' + tightV.boards + ') — ما في داعي تدوّر عليه.';
+  }
+  cmpTxt += '<br>المخططات تحت محسوبة بـ<b>' + modeName + '</b>.';
+  cmp.innerHTML = cmpTxt;
   sec1.appendChild(cmp);
 
   if (R.leftoverUse && R.leftoverUse.length) {
@@ -1912,7 +1941,7 @@ function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
     wrap.appendChild(w2);
   }
 
-  if (S.mode === 'simple' && s.strips && s.strips.length) {
+  if (s.strips && s.strips.length) {
     var steps = el('div', 'steps');
     var html = '<b>خطوات القص:</b><br>';
     var lines = s.strips.filter(function (st) { return st.items.length; }).map(function (st, i) {
