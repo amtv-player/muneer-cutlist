@@ -1709,6 +1709,48 @@ function b64ToBytes(b64) {
   return arr;
 }
 
+function jobPayload() {
+  var j = job();
+  var slim = {
+    name: j.name || '',
+    settings: j.settings || {},
+    stocks: (j.stocks || []).map(function (s) { return { name: s.name || '', L: s.L, W: s.W, qty: s.qty, color: s.color || '' }; }),
+    pieces: (j.pieces || []).map(function (p) {
+      return { name: p.name || '', L: p.L, W: p.W, qty: p.qty, thick: p.thick, color: p.color || '', grain: p.grain || 'none', edges: p.edges || {}, on: p.on !== false };
+    }),
+    backs: (j.backs || []).map(function (b) { return { L: b.L, W: b.W, qty: b.qty, color: b.color || '' }; }),
+    leftovers: (j.leftovers || []).map(function (l) { return { L: l.L, W: l.W, qty: l.qty, thick: l.thick, color: l.color || '' }; }),
+    hardware: (j.hardware || []).map(function (h) { return { name: h.name, qty: h.qty }; })
+  };
+  var txt = JSON.stringify({ app: 'najjar', v: 1, job: slim });
+  return btoa(unescape(encodeURIComponent(txt)));
+}
+
+function importFromText(txt) {
+  var m = txt && txt.match(/%NAJJAR1:([A-Za-z0-9+/=]+)/);
+  if (!m) return false;
+  var data;
+  try { data = JSON.parse(decodeURIComponent(escape(atob(m[1])))); } catch (e) { return false; }
+  if (!data || !data.job) return false;
+  var src = data.job;
+  var nj = makeJob(src.name || 'وظيفة مستوردة');
+  nj.settings = Object.assign({}, DEFAULTS, src.settings || {});
+  nj.stocks = (src.stocks && src.stocks.length ? src.stocks : [{ L: 210, W: 280, qty: 10 }]).map(function (s) {
+    return { id: uid(), name: s.name || '', L: s.L, W: s.W, qty: s.qty, color: s.color || '' };
+  });
+  nj.pieces = (src.pieces || []).map(function (p) {
+    return { id: uid(), name: p.name || '', L: p.L, W: p.W, qty: p.qty, thick: p.thick || nj.settings.thick,
+      color: p.color || '', grain: p.grain || 'none', edges: p.edges || { front: false, back: false, left: false, right: false }, on: true };
+  });
+  nj.backs = (src.backs || []).map(function (b) { return { id: uid(), L: b.L, W: b.W, qty: b.qty, color: b.color || '' }; });
+  nj.leftovers = (src.leftovers || []).map(function (l) { return { id: uid(), L: l.L, W: l.W, qty: l.qty, thick: l.thick, color: l.color || '' }; });
+  if (src.hardware && src.hardware.length) nj.hardware = src.hardware.map(function (h) { return { id: uid(), name: h.name, qty: h.qty }; });
+  store.jobs.push(nj);
+  store.activeId = nj.id;
+  save(); renderAll(); showTab('pieces');
+  return true;
+}
+
 function makePDF(pages) {
   var enc = new TextEncoder();
   var out = [], total = 0;
@@ -1717,6 +1759,7 @@ function makePDF(pages) {
     out.push(b); total += b.length;
   }
   w('%PDF-1.4\n');
+  try { w('%NAJJAR1:' + jobPayload() + '\n'); } catch (e) {}
   var offsets = [];
   var objNum = 0;
   var ids = { catalog: ++objNum, pages: ++objNum };
@@ -2278,6 +2321,20 @@ function init() {
       box.appendChild(ok);
       box.style.display = 'block';
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+  if ($('impBtn')) $('impBtn').addEventListener('click', function () { var f = $('impFile'); if (f) f.click(); });
+  if ($('impFile')) {
+    $('impFile').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        var ok = importFromText(String(rd.result || ''));
+        if (!ok) toast('ما لقيت مقاسات بهالملف');
+      };
+      rd.readAsText(f);
+      this.value = '';
     });
   }
   if ($('btnUpdNow')) $('btnUpdNow').addEventListener('click', function () {
