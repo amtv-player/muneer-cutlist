@@ -79,6 +79,14 @@
 
       <button type="button" class="btn primary wide startbtn" id="btnStart">ابدأ — احسب القائمة ◀</button>
       <button type="button" class="btn wide" id="btnSave">حفظ</button>
+      <button type="button" class="btn wide" id="camBtn">صوّر ورقة المقاسات 📷</button>
+      <input type="file" id="camFile" accept="image/*" capture="environment" style="display:none">
+      <div class="card" id="camCard" style="display:none">
+        <div class="card-title">من الصورة للمقاسات</div>
+        <div class="hint" style="margin:0 0 8px">الصورة تحت. اضغط عليها لتكبّرها، واكتب المقاسات بالجدول — كل سطر طول ثم عرض ثم عدد.</div>
+        <img id="camImg" class="camimg" alt="ورقة المقاسات">
+        <div id="camReview" class="review" style="display:block"></div>
+      </div>
       <button type="button" class="btn wide" id="btnPaste">لصق مقاسات من ملف أو رسالة</button>
       <div class="card" id="pasteCard" style="display:none">
         <div class="card-title">لصق المقاسات</div>
@@ -91,7 +99,16 @@
       <datalist id="nameList"></datalist>
     </div>
 
-    <div class="nextbar">
+        <div class="card sec-card" id="shapeCard">
+      <div class="card-title">٣. قوالب أثاث جاهزة</div>
+      <div class="hint" style="margin:0 0 8px">اختر النوع، بعدين الشكل، واكتب المقاسات — التطبيق بيعبّي القطع والحرف لحاله.</div>
+      <div class="varchips" id="shapeCats"></div>
+      <div class="varchips" id="shapeList" style="margin-top:8px"></div>
+      <div class="pfields" id="shapeParams" style="margin-top:10px"></div>
+      <button type="button" class="btn primary wide" id="shapeAdd" style="margin-top:10px">أضف قطع هذا الشكل للوظيفة</button>
+    </div>
+
+<div class="nextbar">
       <button type="button" class="btn primary wide" id="kNext">التالي ◀</button>
     </div>
 
@@ -275,5 +292,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script src="app.js"></script>
+<script src="extras.js"></script>
 </body>
 </html>
