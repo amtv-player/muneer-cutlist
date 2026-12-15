@@ -3,7 +3,7 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 24;
+var APP_VERSION = 25;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'simple', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -38,6 +38,7 @@ function load() {
   if (store.draft && typeof store.draft === 'object') draft = { L: store.draft.L || '', W: store.draft.W || '', qty: store.draft.qty || '' };
   store.colors = store.colors || [];
   store.names = store.names || [];
+  store.inv = Array.isArray(store.inv) ? store.inv : [];
   if (!store.neat3) {
     store.jobs.forEach(function (j) {
       if (!j.settings) return;
@@ -391,6 +392,23 @@ function rowPanel(p, i) {
   if (showColor) { colW.appendChild(colSel); row1.appendChild(colW); }
   panel.appendChild(row1);
 
+  var avail = invAvailable(p);
+  if (avail > 0) {
+    var rowS = el('div', 'pfields');
+    var stW = el('label', 'pf'); stW.appendChild(el('span', null, 'من المخزون (عندك ' + avail + ')'));
+    var stI = el('input'); stI.type = 'number'; stI.inputMode = 'numeric'; stI.min = 0; stI.max = Math.min(avail, p.qty);
+    stI.value = p.fromStock || 0;
+    stI.addEventListener('change', function () {
+      var v = Math.round(num(stI.value)) || 0;
+      p.fromStock = Math.max(0, Math.min(Math.min(avail, p.qty), v));
+      stI.value = p.fromStock;
+      save(); renderGrid(); renderHeader();
+      if (currentTab === 'result') renderResult();
+    });
+    stW.appendChild(stI);
+    rowS.appendChild(stW);
+    panel.appendChild(rowS);
+  }
   var row2 = el('div', 'pfields');
   var thW = el('label', 'pf'); thW.appendChild(el('span', null, 'السماكة مم'));
   var thI = el('input'); thI.type = 'number'; thI.inputMode = 'numeric'; thI.value = p.thick;
@@ -591,6 +609,7 @@ function renderSettings() {
   $('sLabels').checked = s.labels !== false;
   $('sOneSheet').checked = !!s.oneSheet;
   renderStocks();
+  renderInv();
   Array.prototype.forEach.call(document.querySelectorAll('#themeRow .themebtn'), function (b) {
     b.classList.toggle('on', b.getAttribute('data-theme') === (store.theme || 'brown'));
   });
@@ -685,6 +704,48 @@ function renderStocks() {
       save(); renderStocks();
     });
     row.appendChild(nm); row.appendChild(q); row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+
+function invFind(L, W, thick, color) {
+  var out = null;
+  (store.inv || []).forEach(function (it) {
+    if (n1(it.L) === n1(L) && n1(it.W) === n1(W) && n1(it.thick || 18) === n1(thick || 18) && (it.color || '') === (color || '')) out = it;
+  });
+  return out;
+}
+
+function invAvailable(p) {
+  var it = invFind(p.L, p.W, p.thick, p.color || '');
+  return it ? (it.qty || 0) : 0;
+}
+
+function renderInv() {
+  var box = $('invList');
+  if (!box) return;
+  box.innerHTML = '';
+  store.inv = store.inv || [];
+  if (!store.inv.length) {
+    box.appendChild(el('div', 'empty', 'المخزون فاضي. أضف قطعة جاهزة تحت.'));
+    return;
+  }
+  store.inv.forEach(function (it) {
+    var row = el('div', 'pitem');
+    var info = el('div', 'pinfo');
+    info.appendChild(el('div', 'pname', (it.name || 'قطعة')));
+    info.appendChild(el('div', 'pdim', n1(it.L) + ' × ' + n1(it.W) + ' سم · ' + (it.color || 'بلا لون') + ' · ' + n1(it.thick || 18) + ' مم'));
+    row.appendChild(info);
+    var q = el('input'); q.type = 'number'; q.inputMode = 'numeric'; q.value = it.qty; q.min = 0; q.step = 1;
+    q.className = 'hw-qty';
+    q.addEventListener('change', function () { it.qty = Math.max(0, Math.round(num(q.value))); save(); renderInv(); });
+    row.appendChild(q);
+    var del = el('button', 'iconbtn', '✕'); del.type = 'button';
+    del.addEventListener('click', function () {
+      store.inv = store.inv.filter(function (x) { return x.id !== it.id; });
+      save(); renderInv(); toast('انحذفت من المخزون');
+    });
+    row.appendChild(del);
     box.appendChild(row);
   });
 }
@@ -1288,7 +1349,14 @@ function computeJob(j) {
   ORIENT = S.orient === 'W' ? 'W' : 'L';
   var stocks = (j.stocks && j.stocks.length) ? j.stocks : [{ L: S.sheetW, W: S.sheetH, qty: 99 }];
   var groups = {}, order = [];
-  var allPieces = j.pieces.filter(function (p) { return p.on !== false; }).concat((j.backs || []).map(function (b) {
+  var stockTaken = [];
+  var fromStock = j.pieces.filter(function (p) { return p.on !== false; }).map(function (p) {
+    var take = Math.min(p.qty, Math.max(0, parseInt(p.fromStock, 10) || 0));
+    if (!take) return p;
+    stockTaken.push({ name: p.name || '', L: p.L, W: p.W, qty: take, color: p.color || '', thick: p.thick });
+    return Object.assign({}, p, { qty: p.qty - take });
+  }).filter(function (p) { return p.qty > 0; });
+  var allPieces = fromStock.concat((j.backs || []).map(function (b) {
     return { id: b.id, name: 'ظهر', L: b.L, W: b.W, qty: b.qty, thick: 3, color: b.color || '', grain: 'none', edges: {}, isBack: true };
   }));
   allPieces.forEach(function (p) {
@@ -1301,7 +1369,7 @@ function computeJob(j) {
   var out = {
     groups: [], totalBoards: 0, altBoards: 0, totalTape: 0, totalPieces: 0,
     totalArea: 0, colorCount: order.length, wastePct: 0, shortStock: [], mode: S.mode,
-    variants: [], variant: 0, variantCount: 1, backs: [], leftoverUse: []
+    variants: [], variant: 0, variantCount: 1, backs: [], leftoverUse: [], stockTaken: stockTaken
   };
 
   var built = [];
@@ -1564,6 +1632,30 @@ function renderResult() {
   cmp.innerHTML = cmpTxt;
   sec1.appendChild(cmp);
 
+  if (R.stockTaken && R.stockTaken.length) {
+    var stkBox = el('div', 'note-box');
+    stkBox.innerHTML = '<b>من المخزون (ما بتنقص):</b><br>' + R.stockTaken.map(function (x) {
+      return x.qty + ' × ' + (x.name || 'قطعة') + ' ' + n1(x.L) + '×' + n1(x.W) + (x.color ? ' ' + esc(x.color) : '');
+    }).join('<br>');
+    var deduct = el('button', 'btn small', 'خصم من المخزون');
+    deduct.type = 'button';
+    deduct.style.marginTop = '8px';
+    deduct.addEventListener('click', function () {
+      var done = 0;
+      R.stockTaken.forEach(function (x) {
+        var it = invFind(x.L, x.W, x.thick, x.color);
+        if (!it) return;
+        var take = Math.min(it.qty, x.qty);
+        it.qty -= take; done += take;
+      });
+      store.inv = (store.inv || []).filter(function (it) { return it.qty > 0; });
+      job().pieces.forEach(function (p) { p.fromStock = 0; });
+      save(); renderInv(); renderResult();
+      toast('انخصم ' + done + ' قطعة من المخزون');
+    });
+    stkBox.appendChild(deduct);
+    sec1.appendChild(stkBox);
+  }
   var shop = shoppingList(R);
   if (shop.length) {
     var shBox = el('div', 'note-box');
@@ -2749,6 +2841,15 @@ function init() {
   }
   Array.prototype.forEach.call(document.querySelectorAll('#themeRow .themebtn'), function (b) {
     b.addEventListener('click', function () { setTheme(b.getAttribute('data-theme')); });
+  });
+  if ($('invAdd')) $('invAdd').addEventListener('click', function () {
+    var L = num($('invL').value), W = num($('invW').value), q = Math.round(num($('invQty').value)) || 1;
+    if (!(L > 0) || !(W > 0)) { toast('اكتب طول وعرض القطعة'); return; }
+    store.inv = store.inv || [];
+    store.inv.push({ id: uid(), name: ($('invName').value || '').trim() || 'قطعة', L: L, W: W, qty: q, color: ($('invColor').value || '').trim(), thick: (job().settings.thick || 18) });
+    save(); renderInv(); renderGrid();
+    $('invName').value = ''; $('invL').value = ''; $('invW').value = ''; $('invColor').value = ''; $('invQty').value = '1';
+    toast('انضافت للمخزون');
   });
   if ($('btnBackup')) $('btnBackup').addEventListener('click', backupAll);
   if ($('btnRestore')) $('btnRestore').addEventListener('click', function () { var f = $('restoreFile'); if (f) f.click(); });
