@@ -3,7 +3,7 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 22;
+var APP_VERSION = 23;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'simple', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -582,7 +582,6 @@ function applyTheme(name) {
 function setTheme(name) {
   applyTheme(name);
   try { save(); } catch (e) {}
-  toast('تغيّر شكل التطبيق');
 }
 
 function renderSettings() {
