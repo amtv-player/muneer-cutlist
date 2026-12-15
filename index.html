@@ -36,9 +36,30 @@
   <!-- ============ tab: pieces ============ -->
   <section class="tab" id="tab-pieces">
 
-    <div class="card gridcard">
+    <div class="card sheetsize sec-card" id="boardsCard">
+      <div class="card-title">١. الألواح الأساسية</div>
+      <div class="hint" style="margin:0 0 8px">كل لوح بمقاسه ولونه وكميته. الحساب بيوزع القطع على كل الألواح اللي هنا.</div>
+      <div class="bhead"><span>الاسم</span><span>الطول</span><span>العرض</span><span>اللون</span><span>العدد</span><span></span></div>
+      <div id="boardRows"></div>
+      <button type="button" class="badd" id="boardAdd">+ أضف لوح</button>
+      <div class="optrow"><span class="optlbl">اتجاه اللوح</span>
+        <div class="seg" id="orientSeg"><button type="button" data-o="L">طولي</button><button type="button" data-o="W">عرضي</button></div>
+      </div>
+      <div class="optrow"><span class="optlbl">اللوح فيه رسمة</span>
+        <div class="seg" id="patternSeg"><button type="button" data-p="0">بدون رسمة</button><button type="button" data-p="1">فيه رسمة</button></div>
+      </div>
+      <div class="hint" id="patHint" style="display:none;margin:6px 0 0">اللوح فيه رسمة: القطع ما بتلف، وكل قطعة بتنزل باتجاهها متل ما كتبتها.</div>
+      <div class="colchips" id="colorChips"></div>
+      <div class="szpresets" id="szPresets">
+        <button type="button" data-sz="280,210">280 × 210</button>
+        <button type="button" data-sz="210,280">210 × 280</button>
+        <button type="button" data-sz="244,122">244 × 122</button>
+      </div>
+    </div>
+
+    <div class="card gridcard sec-card" id="piecesCard">
       <div class="gridhead">
-        <div class="card-title" style="margin:0">القطع <span class="pill" id="piecesCount">0</span></div>
+        <div class="card-title" style="margin:0">٢. القطع المطلوبة للقص <span class="pill" id="piecesCount">0</span></div>
         <button type="button" class="mini" id="btnBacksToggle">الظهر</button>
       </div>
 
@@ -54,27 +75,6 @@
         </label>
       </div>
 
-      
-      <div class="card sheetsize" id="sheetCard">
-        <div class="card-title">ألواح القص</div>
-        <div class="hint" style="margin:0 0 8px">كل لوح بمقاسه ولونه وكميته. الحساب بيوزع القطع على كل الألواح اللي هنا.</div>
-        <div class="bhead"><span>الاسم</span><span>الطول</span><span>العرض</span><span>اللون</span><span>العدد</span><span></span></div>
-        <div id="boardRows"></div>
-        <button type="button" class="badd" id="boardAdd">+ أضف لوح</button>
-        <div class="optrow"><span class="optlbl">اتجاه اللوح</span>
-          <div class="seg" id="orientSeg"><button type="button" data-o="L">طولي</button><button type="button" data-o="W">عرضي</button></div>
-        </div>
-        <div class="optrow"><span class="optlbl">اللوح فيه رسمة</span>
-          <div class="seg" id="patternSeg"><button type="button" data-p="0">بدون رسمة</button><button type="button" data-p="1">فيه رسمة</button></div>
-        </div>
-        <div class="hint" id="patHint" style="display:none;margin:6px 0 0">اللوح فيه رسمة: القطع ما بتلف، وكل قطعة بتنزل باتجاهها متل ما كتبتها.</div>
-        <div class="colchips" id="colorChips"></div>
-        <div class="szpresets" id="szPresets">
-          <button type="button" data-sz="280,210">280 × 210</button>
-          <button type="button" data-sz="210,280">210 × 280</button>
-          <button type="button" data-sz="244,122">244 × 122</button>
-        </div>
-      
       <div class="grid" id="pieceGrid"></div>
 
       <button type="button" class="btn primary wide startbtn" id="btnStart">ابدأ — احسب القائمة ◀</button>
