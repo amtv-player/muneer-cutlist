@@ -435,6 +435,202 @@ function init3D() {
   if ($('c3dClose')) $('c3dClose').addEventListener('click', function () { $('c3dCard').style.display = 'none'; });
 }
 
+
+/* ================= المساعد: وصف بالعربي → موديل وقائمة قطع ================= */
+var AR_MAP = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9', '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9', '٫': '.', '٬': '' };
+
+function normAr(txt) {
+  var out = '';
+  for (var i = 0; i < txt.length; i++) {
+    var c = txt.charAt(i);
+    out += (AR_MAP[c] !== undefined ? AR_MAP[c] : c);
+  }
+  return out.replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[،,؛;]/g, ' ');
+}
+
+var UNIT_W = { 'عرض': 'W', 'العرض': 'W', 'عرضه': 'W', 'ارتفاع': 'H', 'الارتفاع': 'H', 'ارتفاعه': 'H', 'عمق': 'D', 'العمق': 'D', 'عمقه': 'D', 'طول': 'D', 'الطول': 'D', 'طوله': 'D' };
+var COUNT_W = { 'رف': 'shelves', 'رفوف': 'shelves', 'رفف': 'shelves', 'ارفف': 'shelves', 'ارف': 'shelves', 'درج': 'drawers', 'ادراج': 'drawers', 'درجين': 'drawers', 'باب': 'doors', 'ابواب': 'doors', 'بابين': 'doors' };
+var DUAL = { 'رفين': 'shelves', 'درجين': 'drawers', 'بابين': 'doors' };
+
+function parseDesc(txt) {
+  var t = ' ' + normAr(txt).replace(/\s+/g, ' ').trim() + ' ';
+  var res = { W: null, H: null, D: null, shelves: null, drawers: null, doors: null, cat: null, shape: null, why: '' };
+  var words = t.split(' ');
+  var lastNum = null, pending = null;
+  function put(key, val) { if (key) res[key] = val; }
+  for (var i = 0; i < words.length; i++) {
+    var w = words[i];
+    if (!w) continue;
+    var m = w.match(/^(\d+(?:\.\d+)?)$/);
+    if (m) {
+      var nv = parseFloat(m[1]);
+      if (pending) { put(pending, pending === 'shelves' || pending === 'drawers' || pending === 'doors' ? Math.round(nv) : nv); pending = null; }
+      else lastNum = nv;
+      continue;
+    }
+    var key = w.replace(/^ال/, '');
+    if (DUAL[w] || DUAL[key]) { res[DUAL[w] || DUAL[key]] = 2; lastNum = null; pending = null; continue; }
+    if (UNIT_W[w] || UNIT_W[key]) {
+      var u = UNIT_W[w] || UNIT_W[key];
+      if (lastNum !== null) { res[u] = lastNum; lastNum = null; }
+      else pending = u;
+      continue;
+    }
+    if (COUNT_W[w] || COUNT_W[key]) {
+      var c = COUNT_W[w] || COUNT_W[key];
+      if (lastNum !== null) { res[c] = Math.round(lastNum); lastNum = null; }
+      else if (res[c] === null) pending = c;
+      continue;
+    }
+    if (/^بدون$/.test(w)) {
+      var nx = words[i + 1] || '';
+      var nk = nx.replace(/^ال/, '');
+      if (COUNT_W[nk]) { res[COUNT_W[nk]] = 0; i++; }
+      continue;
+    }
+  }
+  // النوع: علوي/سفلي بيحددوا النوع حتى بدون كلمة مطبخ
+  if (/علوي|عليا|فوق|مطبخ علوي/.test(t)) res.cat = 'up';
+  else if (/سفلي|سفلى|تحت|ارضي/.test(t)) res.cat = 'low';
+  else if (/مطبخ/.test(t)) res.cat = 'up';
+  else if (/دولاب|ملابس|غرفه|كومودينه|تسريحه|شوفنيره|سرير|تخت|مراه|خزانه/.test(t)) res.cat = 'bed';
+  // الشكل داخل النوع
+  if (res.cat === 'up') {
+    if (res.doors === 0) res.shape = 'up3';
+    else if ((res.doors || 0) >= 2) res.shape = 'up2';
+    else if (res.doors === 1) res.shape = 'up1';
+    else res.shape = 'up2';
+  } else if (res.cat === 'low') {
+    if (/حوض|مغسله/.test(t)) res.shape = 'low4';
+    else if ((res.drawers || 0) > 0 && (res.doors || 0) > 0) res.shape = 'low3';
+    else if ((res.drawers || 0) > 0) res.shape = 'low2';
+    else res.shape = 'low1';
+  } else if (res.cat === 'bed') {
+    if (/تخت|سرير/.test(t)) res.shape = 'bed5';
+    else if (/مراه/.test(t)) res.shape = 'bed4';
+    else if (/تسريحه|شوفنيره/.test(t)) res.shape = 'bed3';
+    else if (/دولاب|ملابس/.test(t)) res.shape = 'bed6';
+    else if ((res.drawers || 0) > 0) res.shape = (res.doors || 0) > 0 ? 'bed2' : 'bed1';
+    else res.shape = 'bed6';
+  }
+  return res;
+}
+
+function shapeNeeds(shapeId) {
+  var sh = shapeById(shapeId);
+  return sh ? sh.params : [];
+}
+
+function assistantAsk(missing) {
+  var names = { W: 'العرض', H: 'الارتفاع', D: 'العمق/الطول', shelves: 'عدد الأرفف', drawers: 'عدد الأدراج', doors: 'عدد الأبواب' };
+  return 'ناقص عندي: ' + missing.map(function (k) { return names[k] || k; }).join(' و') + '. اكتبهم بسطر واحد، مثال: عرض ٩٠ ارتفاع ٧٠ عمق ٣٥';
+}
+
+function assistantSay(msg, kind) {
+  var box = $('asOut');
+  if (!box) return;
+  box.style.display = 'block';
+  box.className = 'note-box' + (kind === 'warn' ? ' warn' : '');
+  box.innerHTML = msg;
+}
+
+function assistantBuild() {
+  var ta = $('asBox');
+  if (!ta) return;
+  var txt = (ta.value || '').trim();
+  if (!txt) { assistantSay('اكتب وصف القطعة، مثال: خزانة علوية ٩٠ عرض ٧٠ ارتفاع ٣٥ عمق، رفين، بابين', 'warn'); return; }
+  var r = parseDesc(txt);
+  if (!r.cat) {
+    assistantSay('ما فهمت نوع القطعة من الوصف. اختار من هالأشكال وأنا بكمّل: ' +
+      '<div class="varchips" style="margin-top:8px">' +
+      '<button type="button" class="varchip" data-sug="up2">خزانة مطبخ علوي</button>' +
+      '<button type="button" class="varchip" data-sug="low2">خزانة مطبخ سفلي بأدراج</button>' +
+      '<button type="button" class="varchip" data-sug="bed6">دولاب غرفة نوم</button>' +
+      '</div>', 'warn');
+    Array.prototype.forEach.call(document.querySelectorAll('#asOut [data-sug]'), function (b) {
+      b.addEventListener('click', function () { suggestShape(b.getAttribute('data-sug'), r); });
+    });
+    return;
+  }
+  applyParsed(r);
+}
+
+function clearShapeVals(id) {
+  Object.keys(shapeVals).forEach(function (k) {
+    if (k.indexOf(id + '|') === 0) delete shapeVals[k];
+  });
+}
+
+function suggestShape(id, r) {
+  var sh = shapeById(id);
+  if (!sh) return;
+  shapeCat = sh.cat; shapeId = id;
+  clearShapeVals(id);
+  if (r) {
+    if (r.W) shapeVals[id + '|W'] = String(r.W);
+    if (r.H) shapeVals[id + '|H'] = String(r.H);
+    if (r.D) shapeVals[id + '|D'] = String(r.D);
+    if (r.shelves !== null) shapeVals[id + '|shelves'] = String(r.shelves);
+    if (r.drawers !== null) shapeVals[id + '|drawers'] = String(r.drawers);
+    if (r.doors !== null) shapeVals[id + '|doors'] = String(r.doors);
+  }
+  renderShapes();
+  var missing = [];
+  sh.params.forEach(function (k) {
+    var v = shapeVals[id + '|' + k];
+    if (v === undefined || v === '' || !(num(v) > 0)) {
+      if (!((k === 'shelves' || k === 'drawers' || k === 'doors') && v === '0')) missing.push(k);
+    }
+  });
+  if (missing.length) { assistantSay('تمام، ' + sh.name + '. ' + assistantAsk(missing), 'warn'); return; }
+  finishBuild(sh);
+}
+
+function applyParsed(r) {
+  var id = r.shape || 'up2';
+  var sh = shapeById(id);
+  if (!sh) { assistantSay('ما لقيت الشكل المناسب', 'warn'); return; }
+  shapeCat = sh.cat; shapeId = id;
+  clearShapeVals(id);
+  if (r.W) shapeVals[id + '|W'] = String(r.W);
+  if (r.H) shapeVals[id + '|H'] = String(r.H);
+  if (r.D) shapeVals[id + '|D'] = String(r.D);
+  if (r.shelves !== null) shapeVals[id + '|shelves'] = String(r.shelves);
+  if (r.drawers !== null) shapeVals[id + '|drawers'] = String(r.drawers);
+  if (r.doors !== null) shapeVals[id + '|doors'] = String(r.doors);
+  renderShapes();
+  var missing = [];
+  sh.params.forEach(function (k) {
+    var v = shapeVals[id + '|' + k];
+    var isCount = (k === 'shelves' || k === 'drawers' || k === 'doors');
+    if (isCount && v === '0') return;
+    if (v === undefined || v === '' || !(num(v) > 0)) missing.push(k);
+  });
+  if (missing.length) { assistantSay('فهمت: ' + sh.name + '. ' + assistantAsk(missing), 'warn'); return; }
+  finishBuild(sh);
+}
+
+function finishBuild(sh) {
+  var v = shapeValues(sh);
+  addShapeToJob();
+  show3D();
+  assistantSay('تم: <b>' + esc(sh.name) + '</b> — ' + n1(v.W || 0) + ' × ' + n1(v.H || 0) + ' × ' + n1(v.D || 0) + ' سم. القطع انضافت للقائمة، والرسمة تحت.');
+}
+
+function initAssistant() {
+  if ($('asGo')) $('asGo').addEventListener('click', assistantBuild);
+  if ($('asBox')) $('asBox').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); assistantBuild(); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#asEx .exchip'), function (b) {
+    b.addEventListener('click', function () {
+      var ta = $('asBox');
+      if (ta) ta.value = b.getAttribute('data-txt');
+      assistantBuild();
+    });
+  });
+}
+
 window.NJX = {
   renderShapes: renderShapes,
   init: function () {
@@ -456,6 +652,7 @@ window.NJX = {
 try { NJX.init(); } catch (e1) {}
 try { renderShapes(); } catch (e2) {}
 try { init3D(); } catch (e3) {}
+try { initAssistant(); } catch (e4) {}
 }
 
 function wait() {
