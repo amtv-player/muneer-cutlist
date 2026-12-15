@@ -304,6 +304,15 @@ function cellInput(p, f, i, cls) {
   return inp;
 }
 
+function boardColors() {
+  var j = job(), out = [];
+  (j.stocks || []).forEach(function (st) {
+    var c = (st.color || '').trim();
+    if (c && out.indexOf(c) < 0) out.push(c);
+  });
+  return out;
+}
+
 function rowPanel(p, i) {
   var j = job();
   var panel = el('div', 'gpanel');
@@ -350,15 +359,26 @@ function rowPanel(p, i) {
   nameW.appendChild(nameI); row1.appendChild(nameW);
 
   var colW = el('label', 'pf'); colW.appendChild(el('span', null, 'اللون'));
-  var colI = el('input'); colI.type = 'text'; colI.value = p.color || ''; colI.placeholder = 'هلو ياس';
-  colI.setAttribute('list', 'colorList');
-  colI.addEventListener('change', function () {
-    p.color = colI.value.trim();
-    if (p.color && store.colors.indexOf(p.color) < 0) store.colors.push(p.color);
-    job().lastColor = p.color;
-    save(); renderDatalists(); renderGrid();
+  var colSel = document.createElement('select');
+  var opts = boardColors();
+  if (p.color && opts.indexOf(p.color) < 0) opts.unshift(p.color);
+  var noneOpt = document.createElement('option');
+  noneOpt.value = ''; noneOpt.textContent = 'بلا لون';
+  colSel.appendChild(noneOpt);
+  opts.forEach(function (c) {
+    var o = document.createElement('option');
+    o.value = c; o.textContent = c;
+    if ((p.color || '') === c) o.selected = true;
+    colSel.appendChild(o);
   });
-  colW.appendChild(colI); row1.appendChild(colW);
+  if (!p.color) noneOpt.selected = true;
+  colSel.addEventListener('change', function () {
+    p.color = colSel.value;
+    job().lastColor = p.color;
+    save(); renderGrid(); renderHeader();
+    if (currentTab === 'result') renderResult();
+  });
+  colW.appendChild(colSel); row1.appendChild(colW);
   panel.appendChild(row1);
 
   var row2 = el('div', 'pfields');
@@ -1511,7 +1531,8 @@ function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
   var chip = el('span', 'scolor');
   chip.style.background = colorHex(color);
   sn.appendChild(chip);
-  sn.appendChild(document.createTextNode('لوح ' + index + ' — ' + esc(color) + ' — ' + stk.L + '×' + stk.W + ' سم'));
+  var bname = (stk.name || '').trim();
+  sn.appendChild(document.createTextNode('لوح ' + index + (bname ? ' — ' + esc(bname) : ' — ' + esc(color)) + ' — ' + stk.L + '×' + stk.W + ' سم'));
   wrap.appendChild(sn);
   var zoom = Math.max(0.7, Math.min(2.5, parseFloat(S.drawZoom) || 1));
   var sh = el('div', 'sheet');
@@ -1928,17 +1949,18 @@ function renderBoards() {
       if (ph) i.placeholder = ph;
       return i;
     };
+    var N = mk(st.name || '', 'اسم اللوح', false);
     var L = mk(st.L), W = mk(st.W), C = mk(st.color || '', 'اللون', false), Q = mk(st.qty, '1', true, '1');
     Q.step = '1'; Q.min = '1';
     var commit = function () {
       var l = num(L.value), w = num(W.value), q = Math.round(num(Q.value));
       if (!(l > 0) || !(w > 0)) { toast('اكتب طول وعرض اللوح'); return; }
-      st.L = l; st.W = w; st.qty = q > 0 ? q : 1; st.color = (C.value || '').trim();
+      st.L = l; st.W = w; st.qty = q > 0 ? q : 1; st.color = (C.value || '').trim(); st.name = (N.value || '').trim();
       if (idx === 0) { j.settings.sheetW = l; j.settings.sheetH = w; }
       save(); renderHeader(); renderBoards();
       if (currentTab === 'result') renderResult();
     };
-    [L, W, C, Q].forEach(function (i) { i.addEventListener('change', commit); });
+    [N, L, W, C, Q].forEach(function (i) { i.addEventListener('change', commit); });
     var del = el('button', 'bx', '✕'); del.type = 'button';
     del.addEventListener('click', function () {
       if (j.stocks.length < 2) { toast('خلي لوح واحد على الأقل'); return; }
@@ -1946,7 +1968,7 @@ function renderBoards() {
       save(); renderBoards(); renderHeader();
       if (currentTab === 'result') renderResult();
     });
-    row.appendChild(L); row.appendChild(W); row.appendChild(C); row.appendChild(Q); row.appendChild(del);
+    row.appendChild(N); row.appendChild(L); row.appendChild(W); row.appendChild(C); row.appendChild(Q); row.appendChild(del);
     box.appendChild(row);
   });
   Array.prototype.forEach.call(document.querySelectorAll('#szPresets button'), function (b) {
