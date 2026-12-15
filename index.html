@@ -168,6 +168,21 @@
     </div>
 
     <div class="card">
+      <div class="card-title">مخزون القطع الجاهزة</div>
+      <div class="hint" style="margin:0 0 8px">قطع جاهزة عندك بالورشة (مو بقايا ألواح). لما تحط وظيفة بتقدر تاخد منها بدل ما تقصها من لوح.</div>
+      <div id="invList"></div>
+      <div class="bhead"><span>الاسم</span><span>الطول</span><span>العرض</span><span>اللون</span><span>العدد</span><span></span></div>
+      <div class="brow" id="invAddRow">
+        <input type="text" id="invName" placeholder="رف">
+        <input type="number" id="invL" inputmode="decimal" placeholder="الطول">
+        <input type="number" id="invW" inputmode="decimal" placeholder="العرض">
+        <input type="text" id="invColor" placeholder="اللون">
+        <input type="number" id="invQty" inputmode="numeric" placeholder="العدد" value="1">
+        <button type="button" class="bx" id="invAdd">+</button>
+      </div>
+    </div>
+
+    <div class="card">
       <div class="card-title">إعدادات الوظيفة</div>
 
       <label class="fld"><span>اسم الوظيفة (اسم الزبون)</span><input type="text" id="sJobName" placeholder="مثال: خزانة أبو أحمد"></label>
