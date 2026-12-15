@@ -3,7 +3,7 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 11;
+var APP_VERSION = 13;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'advanced', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -1811,6 +1811,7 @@ function showUpdateBar(v) {
 function checkUpdate() {
   var url = updateUrl() + 'version.json?_=' + Date.now();
   var apply = function (txt) {
+    window.__updDone = true;
     var d = null;
     try { d = JSON.parse(txt); } catch (e) { return; }
     var v = parseInt(d && d.v, 10);
@@ -1829,14 +1830,22 @@ function checkUpdate() {
       }).then(done).catch(done);
     } else done();
   };
+  var viaFetch = function () {
+    try { fetch(url, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(apply).catch(function () {}); } catch (e) {}
+  };
+  window.__najjarUpd = apply;
   try {
-    if (window.AndroidSave && window.AndroidSave.getJson) {
-      var txt = AndroidSave.getJson(url);
-      if (txt) apply(txt);
+    if (window.AndroidSave && window.AndroidSave.fetchJson) {
+      AndroidSave.fetchJson(url, '__najjarUpd');
+      setTimeout(function () { if (!window.__updDone) viaFetch(); }, 4000);
       return;
     }
-    fetch(url, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(apply).catch(function () {});
-  } catch (e) {}
+    if (window.AndroidSave && window.AndroidSave.getJson) {
+      var txt = AndroidSave.getJson(url);
+      if (txt) { apply(txt); return; }
+    }
+    viaFetch();
+  } catch (e) { viaFetch(); }
 }
 
 function registerSW() {
@@ -2186,6 +2195,11 @@ function init() {
       toast('انضاف ' + added + ' سطر');
     });
   }
+  if ($('btnUpdNow')) $('btnUpdNow').addEventListener('click', function () {
+    var u = updateUrl() + 'get.html#auto';
+    if (window.AndroidSave && window.AndroidSave.openUrl) { try { AndroidSave.openUrl(u); return; } catch (e) {} }
+    location.href = u;
+  });
   if ($('btnSave')) $('btnSave').addEventListener('click', function () {
     var j = job();
     j.updated = Date.now();
