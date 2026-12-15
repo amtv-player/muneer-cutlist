@@ -1985,6 +1985,7 @@ function renderResult() {
     });
   });
   out.appendChild(sec4);
+  setTimeout(fitLabels, 30);
 
   /* --- labels --- */
   var secNo0 = 4;
@@ -2158,6 +2159,20 @@ function colorHex(name) {
   var h = 0;
   for (var k = 0; k < n.length; k++) h = (h * 31 + n.charCodeAt(k)) % 360;
   return 'hsl(' + h + ', 42%, 88%)';
+}
+
+function fitLabels() {
+  var spans = document.querySelectorAll('.sheet .p span');
+  Array.prototype.forEach.call(spans, function (sp) {
+    sp.style.transform = '';
+    var host = sp.parentNode;
+    var availW = host.clientWidth - 3;
+    var availH = host.clientHeight - 2;
+    var w = sp.scrollWidth || 1;
+    var h = sp.scrollHeight || 1;
+    var k = Math.min(1, availW / w, availH / h);
+    if (k < 1) sp.style.transform = 'scale(' + Math.max(0.45, k) + ')';
+  });
 }
 
 function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
@@ -2860,4 +2875,4 @@ else init();
 
 </script>
 </body>
-               </html>
+  </html>
