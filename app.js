@@ -3,7 +3,7 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 17;
+var APP_VERSION = 18;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'advanced', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -2598,8 +2598,12 @@ function init() {
       if (!f) return;
       var rd = new FileReader();
       rd.onload = function () {
-        var ok = importFromText(String(rd.result || ''));
-        if (!ok) toast('ما لقيت مقاسات بهالملف');
+        var txt = String(rd.result || '');
+        var ok = importFromText(txt);
+        if (!ok) {
+          if (txt.indexOf('%PDF') < 0) toast('هذا مو ملف PDF');
+          else toast('الملف ما فيه بيانات — غالبًا مصدّر من نسخة قديمة من التطبيق. حدّث الصفحة أو نزّل آخر نسخة وجرّب التصدير من جديد');
+        }
       };
       rd.readAsText(f);
       this.value = '';
