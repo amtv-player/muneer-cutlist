@@ -99,7 +99,20 @@
       <datalist id="nameList"></datalist>
     </div>
 
-        <div class="card sec-card" id="shapeCard">
+        <div class="card sec-card" id="asCard">
+      <div class="card-title">المساعد — اوصف القطعة وهو يبنيها</div>
+      <div class="hint" style="margin:0 0 8px">اكتب بالعربي متل ما بتحكي: النوع والمقاسات وعدد الأرفف أو الأدراج. بلا إنترنت وبلا أي خدمة برّا التطبيق.</div>
+      <textarea id="asBox" rows="3" placeholder="خزانة علوية ٩٠ عرض ٧٠ ارتفاع ٣٥ عمق، رفين، بابين"></textarea>
+      <button type="button" class="btn primary wide" id="asGo" style="margin-top:8px">ابنِ القطعة</button>
+      <div class="varchips" id="asEx" style="margin-top:8px">
+        <button type="button" class="exchip varchip" data-txt="خزانة علوية ٩٠ عرض ٧٠ ارتفاع ٣٥ عمق، رفين، بابين">مثال: خزانة علوية</button>
+        <button type="button" class="exchip varchip" data-txt="خزانة مطبخ سفلي عرض ٨٠ ارتفاع ٨٥ عمق ٦٠، ٣ أدراج">مثال: سفلي بأدراج</button>
+        <button type="button" class="exchip varchip" data-txt="دولاب ملابس عرض ١٢٠ ارتفاع ٢٢٠ عمق ٦٠، ٤ رفوف، بابين">مثال: دولاب</button>
+      </div>
+      <div class="note-box" id="asOut" style="display:none"></div>
+    </div>
+
+    <div class="card sec-card" id="shapeCard">
       <div class="card-title">٣. قوالب أثاث جاهزة</div>
       <div class="hint" style="margin:0 0 8px">اختر النوع، بعدين الشكل، واكتب المقاسات — التطبيق بيعبّي القطع والحرف لحاله.</div>
       <div class="varchips" id="shapeCats"></div>
@@ -302,4 +315,4 @@
 <script src="app.js"></script>
 <script src="extras.js"></script>
 </body>
-</html>
+      </html>
