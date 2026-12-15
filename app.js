@@ -3,7 +3,7 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 23;
+var APP_VERSION = 24;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'simple', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -1423,6 +1423,41 @@ function exportCard(big) {
   return box;
 }
 
+function validateJob(j) {
+  var S = j.settings || {};
+  var t = 2 * (S.trim || 0);
+  var boards = (j.stocks || []).map(function (s) { return { L: s.L, W: s.W, c: (s.color || '').trim() }; });
+  if (!boards.length) boards = [{ L: S.sheetW || 210, W: S.sheetH || 280, c: '' }];
+  var seen = {}, out = [];
+  function add(msg) { if (!seen[msg]) { seen[msg] = 1; out.push(msg); } }
+  var colorList = boards.map(function (b) { return b.c; }).filter(Boolean);
+  (j.pieces || []).forEach(function (p) {
+    if (p.on === false) return;
+    var nm = (p.name || '').trim();
+    var fits = boards.some(function (b) {
+      var uw = b.L - t, uh = b.W - t;
+      return (p.L <= uw + 1e-9 && p.W <= uh + 1e-9) || (p.W <= uw + 1e-9 && p.L <= uh + 1e-9);
+    });
+    if (!fits) add('«' + (nm || 'قطعة بلا اسم') + '» ' + n1(p.L) + '×' + n1(p.W) + ' أكبر من كل الألواح — ما بتنقص من ولا لوح.');
+    if (!(p.qty > 0)) add('«' + (nm || 'قطعة بلا اسم') + '» عددها صفر.');
+    if (!nm) add('في قطعة بلا اسم — سمّيها حتى تلاقيها على اللوح.');
+    if ((p.color || '').trim() && colorList.length && colorList.indexOf(p.color.trim()) < 0) {
+      add('«' + (nm || 'قطعة') + '» لونها «' + p.color + '» مو من ألوان الألواح — بتنحسب على لوح لحالها.');
+    }
+  });
+  if (!(j.pieces || []).length) add('ما في قطع بعد — اكتب المقاسات أول.');
+  return out;
+}
+
+function shoppingList(R) {
+  var out = [];
+  R.groups.forEach(function (g) {
+    if (!(g.boards > 0)) return;
+    out.push({ color: g.color, thick: g.thick, boards: g.boards, L: g.stock ? g.stock.L : 0, W: g.stock ? g.stock.W : 0, name: (g.stock && g.stock.name) || '' });
+  });
+  return out;
+}
+
 function boardsWord(n) {
   if (n === 1) return 'لوح واحد';
   if (n === 2) return 'لوحان';
@@ -1457,6 +1492,12 @@ function renderResult() {
   var sub = el('div', 'doc-sub');
   sub.innerHTML = (j.name ? '<b>' + esc(j.name) + '</b><br>' : '') + n1(R.totalPieces) + ' قطعة · ' + R.colorCount + ' لون';
   out.appendChild(sub);
+  var warns = validateJob(j);
+  if (warns.length) {
+    var wbox = el('div', 'note-box warn');
+    wbox.innerHTML = '<b>تحقق قبل القص (' + warns.length + '):</b><br>' + warns.map(esc).join('<br>');
+    out.appendChild(wbox);
+  }
   out.appendChild(exportCard(true));
   var st = el('div', 'settings-line');
   st.innerHTML = 'ألواح المخزون: ' + (j.stocks || []).map(function (x) { return x.L + '×' + x.W + ' ×' + x.qty; }).join(' · ') +
@@ -1523,6 +1564,14 @@ function renderResult() {
   cmp.innerHTML = cmpTxt;
   sec1.appendChild(cmp);
 
+  var shop = shoppingList(R);
+  if (shop.length) {
+    var shBox = el('div', 'note-box');
+    shBox.innerHTML = '<b>قائمة الألواح للشراء:</b><br>' + shop.map(function (x) {
+      return boardsWord(x.boards) + ' ' + esc(x.color) + ' — ' + n1(x.thick) + ' مم' + (x.L ? ' — ' + n1(x.L) + '×' + n1(x.W) + ' سم' : '') + (x.name ? ' (' + esc(x.name) + ')' : '');
+    }).join('<br>');
+    sec1.appendChild(shBox);
+  }
   if (R.leftoverUse && R.leftoverUse.length) {
     var lu = el('div', 'note-box');
     lu.innerHTML = '<b>من البقايا:</b> ' + R.leftoverUse.map(function (x) {
@@ -2030,6 +2079,40 @@ function downloadBlob(blob, name) {
   document.body.appendChild(a);
   a.click();
   setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500);
+}
+
+function backupAll() {
+  var data = { app: 'najjar', kind: 'backup', v: 1, at: Date.now(), theme: store.theme || 'brown', jobs: store.jobs, colors: store.colors, names: store.names };
+  var blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  downloadBlob(blob, fileName('json'));
+  toast('انحفظت نسخة من ' + store.jobs.length + ' وظيفة');
+}
+
+function restoreAll(txt) {
+  var d;
+  try { d = JSON.parse(txt); } catch (e) { toast('الملف مو نسخة صحيحة'); return false; }
+  if (!d || !Array.isArray(d.jobs) || !d.jobs.length) { toast('الملف ما فيه وظائف'); return false; }
+  var ids = {};
+  store.jobs.forEach(function (j) { ids[j.id] = 1; });
+  var added = 0;
+  d.jobs.forEach(function (j) {
+    if (!j || !j.id) return;
+    if (ids[j.id]) { j.id = uid(); (j.pieces || []).forEach(function (p) { p.id = uid(); }); }
+    ids[j.id] = 1;
+    if (!Array.isArray(j.pieces)) j.pieces = [];
+    if (!Array.isArray(j.backs)) j.backs = [];
+    if (!Array.isArray(j.leftovers)) j.leftovers = [];
+    if (!Array.isArray(j.stocks) || !j.stocks.length) j.stocks = [{ id: uid(), L: 210, W: 280, qty: 10 }];
+    if (!j.settings) j.settings = Object.assign({}, DEFAULTS);
+    if (!Array.isArray(j.hardware)) j.hardware = defaultHardware();
+    store.jobs.push(j);
+    added++;
+  });
+  if (d.colors) d.colors.forEach(function (c) { if (store.colors.indexOf(c) < 0) store.colors.push(c); });
+  if (d.names) d.names.forEach(function (c) { if (store.names.indexOf(c) < 0) store.names.push(c); });
+  save(); renderAll();
+  toast('انرجعت ' + added + ' وظيفة');
+  return true;
 }
 
 function saveImage() {
@@ -2667,6 +2750,18 @@ function init() {
   Array.prototype.forEach.call(document.querySelectorAll('#themeRow .themebtn'), function (b) {
     b.addEventListener('click', function () { setTheme(b.getAttribute('data-theme')); });
   });
+  if ($('btnBackup')) $('btnBackup').addEventListener('click', backupAll);
+  if ($('btnRestore')) $('btnRestore').addEventListener('click', function () { var f = $('restoreFile'); if (f) f.click(); });
+  if ($('restoreFile')) {
+    $('restoreFile').addEventListener('change', function () {
+      var f = this.files && this.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () { restoreAll(String(rd.result || '')); };
+      rd.readAsText(f);
+      this.value = '';
+    });
+  }
   if ($('impBtn')) $('impBtn').addEventListener('click', function () { var f = $('impFile'); if (f) f.click(); });
   if ($('impFile')) {
     $('impFile').addEventListener('change', function () {
