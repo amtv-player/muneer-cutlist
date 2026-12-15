@@ -142,7 +142,7 @@ input:focus{outline:none;border-color:var(--brown);box-shadow:0 0 0 3px rgba(138
 .pitem .pdim{font-size:13px;color:var(--ink-soft);margin-top:2px}
 .pitem .ptags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
 .tag{font-size:11px;background:var(--tan-2);color:#6b5636;border-radius:6px;padding:2px 7px;border:1px solid var(--tan)}
-.tag.band{background:#efe0c6;color:#6b4423;font-weight:700}
+.tag.band{background:var(--tan);color:var(--band);font-weight:700}
 .tag.grain{background:#e6ecdf;color:#3d5c33;font-weight:700}
 .pitem .pact{display:flex;flex-direction:column;gap:6px}
 .iconbtn{
@@ -280,16 +280,16 @@ table.cl td.bandcell{font-size:12px;color:#5c4322}
 
 /* piece labels on the board */
 .sheet .p .plabel{font-size:9.5px;line-height:1.15;color:#4a3722;text-align:center;padding:0 2px;overflow:hidden;max-height:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px}
-.sheet .p .plabel b{display:inline-block;min-width:12px;background:#6b4423;color:#fff;border-radius:4px;font-size:9px;padding:0 3px}
+.sheet .p .plabel b{display:inline-block;min-width:12px;background:var(--band);color:#fff;border-radius:4px;font-size:9px;padding:0 3px}
 .sheet .p .plabel.small{font-size:9px}
 .switch{display:flex;align-items:center;gap:10px;padding:10px 2px;font-size:14px;font-weight:600;color:var(--ink)}
-.switch input{width:22px;height:22px;accent-color:#6b4423}
+.switch input{width:22px;height:22px;accent-color:var(--band)}
 .chips{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 14px;font-size:13px;font-weight:700;color:var(--brown)}
 .chip:active{background:var(--tan-2)}
 
 /* ---------- polish pass ---------- */
-body{background:linear-gradient(180deg,#f9f4ea 0%,#f6efe2 100%);min-height:100vh}
+body{background:var(--cream);background-image:linear-gradient(180deg,var(--cream) 0%,var(--tan-2) 100%);min-height:100vh}
 .hdr{padding:12px 16px 10px;box-shadow:0 1px 0 rgba(67,48,31,.06),0 6px 18px -14px rgba(67,48,31,.45)}
 .hdr-title{font-size:25px;letter-spacing:0}
 .hdr-job{background:var(--tan-2);border:1px solid var(--tan);border-radius:20px;padding:3px 12px;font-size:13px;color:#5b4326;font-weight:600}
@@ -298,11 +298,11 @@ main{padding:14px 14px 26px}
 .card{border-radius:18px;box-shadow:0 1px 2px rgba(67,48,31,.05),0 10px 24px -20px rgba(67,48,31,.55);border-color:#e3d5ba}
 .card-title{font-size:20px;letter-spacing:0}
 .btn{border-radius:12px;font-weight:700;box-shadow:0 1px 2px rgba(67,48,31,.06)}
-.btn.primary{background:linear-gradient(180deg,#7a5230,#6b4423);box-shadow:0 6px 14px -8px rgba(107,68,35,.8)}
+.btn.primary{background:linear-gradient(180deg,var(--band),var(--band));box-shadow:0 6px 14px -8px rgba(107,68,35,.8)}
 .slot{border-radius:14px;padding:10px 6px}
 .slot.on{box-shadow:0 0 0 3px rgba(107,68,35,.13),inset 0 0 0 1px rgba(107,68,35,.2)}
 .keypad button{border-radius:14px;box-shadow:0 1px 0 rgba(67,48,31,.05);background:linear-gradient(180deg,#fff,#fdfaf3)}
-.keypad .knext{background:linear-gradient(180deg,#7a5230,#6b4423);box-shadow:0 8px 18px -10px rgba(107,68,35,.9)}
+.keypad .knext{background:linear-gradient(180deg,var(--band),var(--band));box-shadow:0 8px 18px -10px rgba(107,68,35,.9)}
 .tabbar{box-shadow:0 -6px 20px -16px rgba(67,48,31,.8);padding-top:8px}
 .tabbar .tb{border-radius:14px;font-size:12.5px;letter-spacing:.2px}
 .tabbar .tb.on{background:linear-gradient(180deg,#f4e9d3,#efe0c4);color:#4a3722;box-shadow:inset 0 0 0 1px #e0cca8}
@@ -389,7 +389,7 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .quick{display:flex;gap:8px;margin-bottom:6px}
 .quick input{flex:1;padding:14px 12px;font-size:18px;font-weight:600;border:2px solid var(--band);border-radius:12px;background:#fffdf7;font-family:inherit;color:var(--ink);text-align:center}
 .quick input::placeholder{font-weight:500;font-size:14px;color:#a99a80}
-.qbtn{border:none;background:linear-gradient(180deg,#7a5230,#6b4423);color:#fff;border-radius:12px;padding:0 18px;font-weight:700;font-size:15px}
+.qbtn{border:none;background:linear-gradient(180deg,var(--band),var(--band));color:#fff;border-radius:12px;padding:0 18px;font-weight:700;font-size:15px}
 .qhint{font-size:11px;color:#9a8a70;text-align:center;margin-bottom:10px;line-height:1.5}
 
 /* ---------- labels sheet ---------- */
@@ -430,7 +430,7 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .bhead{font-size:12px;color:#8a7554;font-weight:700;padding:0 2px 4px}
 .brow input{padding:14px 6px;font-size:17px;font-weight:700;text-align:center;border:2px solid var(--band);border-radius:10px;background:#fffdf7;font-family:inherit;color:var(--ink);width:100%;min-width:0}
 .brow .bx{border:none;background:transparent;font-size:18px;color:#a08c6c;padding:0}
-.badd{width:100%;margin-top:8px;padding:11px;border:2px dashed var(--band);border-radius:10px;background:transparent;color:#6b4423;font-weight:700;font-size:15px;font-family:inherit}
+.badd{width:100%;margin-top:8px;padding:11px;border:2px dashed var(--band);border-radius:10px;background:transparent;color:var(--band);font-weight:700;font-size:15px;font-family:inherit}
 .startbtn{margin:14px 0 6px;font-size:20px;padding:18px}
 
 .optrow{display:flex;align-items:center;gap:10px;margin-top:10px}
@@ -440,9 +440,9 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .optrow .seg button.on{background:var(--band);color:#fff}
 
 /* update bar */
-#updBar{position:sticky;top:0;z-index:60;display:none;align-items:center;gap:8px;padding:10px 12px;background:#6b4423;color:#fff;font-weight:700;font-size:15px}
+#updBar{position:sticky;top:0;z-index:60;display:none;align-items:center;gap:8px;padding:10px 12px;background:var(--band);color:#fff;font-weight:700;font-size:15px}
 #updBar span{flex:1}
-#updBar button{border:none;border-radius:10px;padding:8px 14px;font-size:15px;font-weight:800;font-family:inherit;background:#f7f1e6;color:#6b4423}
+#updBar button{border:none;border-radius:10px;padding:8px 14px;font-size:15px;font-weight:800;font-family:inherit;background:var(--cream);color:var(--band)}
 #updBar #updX{background:transparent;color:#fff;font-size:16px;padding:6px 8px}
 
 .cellinput::placeholder{font-size:13.5px;font-weight:600;color:#b3a488}
@@ -465,10 +465,10 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 
 /* board drawing: dimensions + zoom */
 .sheetwrap{position:relative}
-.dimtop{text-align:center;font-size:11px;font-weight:700;color:#6b4423;margin:2px 0 2px;letter-spacing:.5px}
+.dimtop{text-align:center;font-size:11px;font-weight:700;color:var(--band);margin:2px 0 2px;letter-spacing:.5px}
 .sheetrow{display:flex;align-items:stretch;gap:4px;overflow-x:auto}
 .sheetrow .sheet{flex:0 0 auto}
-.dimleft{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:11px;font-weight:700;color:#6b4423;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
+.dimleft{writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;font-size:11px;font-weight:700;color:var(--band);flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 .zoomrow{display:flex;align-items:center;gap:8px;margin:10px 0 2px}
 .zoomlbl{font-size:13px;font-weight:700;color:#7a6a52;flex:1}
 .zbtn{width:44px;height:40px;font-size:20px;font-weight:800;border:2px solid var(--band);border-radius:10px;background:#fffdf7;color:var(--ink);font-family:inherit}
@@ -487,7 +487,7 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 
 /* paste / OCR review */
 .review{margin-top:12px;border-top:1px dashed var(--band);padding-top:10px}
-.rvtitle{font-size:13px;font-weight:800;color:#6b4423;margin-bottom:8px}
+.rvtitle{font-size:13px;font-weight:800;color:var(--band);margin-bottom:8px}
 .rvrow{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .rvrow input{flex:1;min-width:0;padding:9px 6px;font-size:15px;font-weight:700;text-align:center;border:2px solid var(--band);border-radius:9px;background:#fffdf7;font-family:inherit;color:var(--ink)}
 .rvx{font-size:13px;color:#8a7554}
@@ -500,7 +500,34 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .cutbadge { display: inline-block; margin-top: 6px; background: #1f8a4c; color: #fff; font-weight: 800; font-size: 13px; padding: 5px 12px; border-radius: 999px; }
 
 /* بطاقة التصدير — باينة دائمًا داخل صفحة النتيجة */
-.exportcard { margin: 12px 0 16px; padding: 12px; border: 2px solid #b98b3f; border-radius: 16px; background: #fffaf0; display: flex; flex-direction: column; gap: 8px; }
+.exportcard { margin: 12px 0 16px; padding: 12px; border: 2px solid var(--line); border-radius: 16px; background: var(--paper); display: flex; flex-direction: column; gap: 8px; }
 .exportcard .btn { width: 100%; }
 .exportcard .exportbig { font-size: 18px; font-weight: 800; min-height: 56px; }
-.exportcard .hint { font-size: 12.5px; line-height: 1.55; color: #6b5535; }
+.exportcard .hint { font-size: 12.5px; line-height: 1.55; color: var(--ink-soft); }
+
+/* أقسام الصفحة الرئيسية: الألواح أولًا ثم القطع */
+.sec-card { margin-bottom: 14px; }
+.sec-card .card-title { font-size: 16px; }
+
+/* ---------- ثيمات التطبيق (ألوان الواجهة فقط، ألوان الألواح ما بتتأثر) ---------- */
+html[data-theme="olive"]{
+  --cream:#f2f1e4; --paper:#fffef6; --ink:#2f3a22; --ink-soft:#5a6647;
+  --tan:#dbe0c0; --tan-2:#e9ecd7; --line:#b3bd92; --brown:#6b7a45; --band:#4a5a2c;
+}
+html[data-theme="sea"]{
+  --cream:#eaf1f4; --paper:#fbfeff; --ink:#17303a; --ink-soft:#3f5c68;
+  --tan:#cfe0e8; --tan-2:#e2edf2; --line:#9fbcc9; --brown:#3f6d82; --band:#235368;
+}
+html[data-theme="charcoal"]{
+  --cream:#23262a; --paper:#2c3035; --ink:#f2efe9; --ink-soft:#c3bdb2;
+  --tan:#3a4046; --tan-2:#33383d; --line:#4d545b; --brown:#8d949c; --band:#5b6a78;
+}
+html[data-theme="rose"]{
+  --cream:#f7eef0; --paper:#fffafb; --ink:#3d2430; --ink-soft:#6b4a58;
+  --tan:#ecd6dd; --tan-2:#f4e6ea; --line:#cfa9b6; --brown:#9a5f76; --band:#7a3f56;
+}
+.themerow{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.themebtn{flex:1;min-width:88px;padding:10px 8px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.themebtn.on{border-color:var(--band);box-shadow:0 0 0 2px var(--band) inset}
+.themebtn .sw{display:flex;gap:3px}
+.themebtn .sw i{width:14px;height:14px;border-radius:4px;display:block}
