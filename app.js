@@ -1486,7 +1486,17 @@ function sheetReason(s, S, group, colorCount) {
   return 'ما بقي قطعة بمقاس يناسب الفراغ.';
 }
 
-var SIZE_COLORS = ['#f7e7b0', '#d9ead3', '#f4cfcf', '#cfe2f3', '#e4d7f2', '#fce0c4', '#cfe8e4', '#e9eec9', '#f7d6e6', '#e6ddc4'];
+var SIZE_COLORS = ['#ffe08a', '#a8d5a2', '#f6a6a6', '#9ec9f0', '#c9b3ea', '#ffc08a', '#8fd6cc', '#d6e07a', '#f4a6cf', '#c9b48a', '#b8c4f0', '#ffd0b0'];
+
+function contrastInk(hex) {
+  try {
+    var h = String(hex).replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return lum > 0.62 ? '#1f1a12' : '#ffffff';
+  } catch (e) { return '#1f1a12'; }
+}
 
 function colorHex(name) {
   var n = String(name || '').trim();
@@ -1560,7 +1570,8 @@ function sheetBlock(s, S, index, color, j, group, colorCount, stock) {
   s.pieces.forEach(function (pc, i) {
     var d = el('div', 'p');
     var sk = pc.p ? (n1(pc.p.L) + 'x' + n1(pc.p.W)) : '';
-    if (sk && sk in sizeMap) d.style.background = SIZE_COLORS[sizeMap[sk] % SIZE_COLORS.length];
+    var pieceBg = null;
+    if (sk && sk in sizeMap) { pieceBg = SIZE_COLORS[sizeMap[sk] % SIZE_COLORS.length]; d.style.background = pieceBg; d.style.color = contrastInk(pieceBg); }
     d.style.left = pct(pc.x, W);
     d.style.top = pct(pc.y, H);
     d.style.width = pct(pc.w, W);
