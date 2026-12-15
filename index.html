@@ -58,7 +58,7 @@
       <div class="card sheetsize" id="sheetCard">
         <div class="card-title">ألواح القص</div>
         <div class="hint" style="margin:0 0 8px">كل لوح بمقاسه ولونه وكميته. الحساب بيوزع القطع على كل الألواح اللي هنا.</div>
-        <div class="bhead"><span>الطول</span><span>العرض</span><span>اللون</span><span>العدد</span><span></span></div>
+        <div class="bhead"><span>الاسم</span><span>الطول</span><span>العرض</span><span>اللون</span><span>العدد</span><span></span></div>
         <div id="boardRows"></div>
         <button type="button" class="badd" id="boardAdd">+ أضف لوح</button>
         <div class="optrow"><span class="optlbl">اتجاه اللوح</span>
@@ -105,7 +105,18 @@
         <button class="btn" id="bkAdd">أضف</button>
       </div>
     </div>
-  </section>
+  
+    <div class="card" id="accCard">
+      <div class="card-title">إكسسوارات</div>
+      <div class="hint" style="margin:0 0 8px">كل ما بيركب على القطع: مفصلات، مقابض، براغي، مجاري، قضبان… اكتب الاسم والعدد.</div>
+      <div id="hwList"></div>
+      <div class="hw-add">
+        <input type="text" id="hwName" placeholder="مفصلات، مقابض، براغي، مجاري، قضبان…">
+        <input type="number" id="hwQty" placeholder="العدد" inputmode="numeric" step="1" min="1" value="1">
+        <button class="btn" id="hwAdd">أضف</button>
+      </div>
+    </div>
+</section>
 
   <!-- ============ tab: result ============ -->
   <section class="tab hidden" id="tab-result">
@@ -206,16 +217,6 @@
       <button class="btn danger" id="btnDeleteJob">حذف هذه الوظيفة</button>
     </div>
   
-    <div class="card" id="accCard">
-      <div class="card-title">إكسسوارات</div>
-      <div class="hint" style="margin:0 0 8px">كل ما بيركب على القطع: مفصلات، مقابض، براغي، مجاري، قضبان… اكتب الاسم والعدد.</div>
-      <div id="hwList"></div>
-      <div class="hw-add">
-        <input type="text" id="hwName" placeholder="مفصلات، مقابض، براغي، مجاري، قضبان…">
-        <input type="number" id="hwQty" placeholder="العدد" inputmode="numeric" step="1" min="1" value="1">
-        <button class="btn" id="hwAdd">أضف</button>
-      </div>
-    </div>
 </section>
 
 </main>
