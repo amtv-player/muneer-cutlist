@@ -363,12 +363,12 @@ table.cl th{letter-spacing:.2px}
 .gband.on{border-color:var(--band);background:#fbf3e2}
 .gband:disabled{opacity:.35}
 .gmenu{border:1.5px solid #e0d3b8;background:#fff;border-radius:10px;height:42px;font-size:16px;color:var(--brown);padding:0;font-weight:700}
-.mini{position:relative;width:26px;height:22px;border:1.5px solid #b59a72;border-radius:3px;background:var(--tan)}
-.mini .mb{position:absolute;background:var(--band)}
-.mini .mb.f{left:-1px;right:-1px;top:-1.5px;height:4px}
-.mini .mb.b{left:-1px;right:-1px;bottom:-1.5px;height:4px}
-.mini .mb.r{top:-1px;bottom:-1px;right:-1.5px;width:4px}
-.mini .mb.l{top:-1px;bottom:-1px;left:-1.5px;width:4px}
+.emini{position:relative;width:26px;height:22px;border:1.5px solid #b59a72;border-radius:3px;background:var(--tan)}
+.emini .mb{position:absolute;background:var(--band)}
+.emini .mb.f{left:-1px;right:-1px;top:-1.5px;height:4px}
+.emini .mb.b{left:-1px;right:-1px;bottom:-1.5px;height:4px}
+.emini .mb.r{top:-1px;bottom:-1px;right:-1.5px;width:4px}
+.emini .mb.l{top:-1px;bottom:-1px;left:-1.5px;width:4px}
 .ghint{font-size:11px;color:#9a8a70;text-align:center;margin-top:8px;line-height:1.5}
 .gpanel{background:#fbf5e8;border:1px solid #e6d5b4;border-radius:12px;padding:10px;margin:-2px 0 4px}
 .plabel2{font-size:11.5px;color:#7d6a52;font-weight:700;margin-bottom:6px}
@@ -672,7 +672,7 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 7;
+var APP_VERSION = 8;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'simple', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -806,7 +806,7 @@ function bandLabel(e) {
 function hasBand(e) { return EDGE_ORDER.some(function (k) { return e && e[k]; }); }
 
 function bandIcon(e) {
-  var d = el('div', 'mini');
+  var d = el('div', 'emini');
   EDGE_ORDER.forEach(function (k) {
     if (e && e[k]) d.appendChild(el('div', 'mb ' + k.charAt(0)));
   });
@@ -2707,4 +2707,4 @@ else init();
 
 </script>
 </body>
-      </html>
+  </html>
