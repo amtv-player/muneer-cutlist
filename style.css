@@ -193,8 +193,8 @@ table.cl td.bandcell{font-size:12px;color:#5c4322}
 .sheetwrap .sname{font-size:13px;font-weight:700;margin-bottom:5px;color:#4a3722}
 .sheet{position:relative;width:100%;max-width:330px;margin:0 auto;background:#fbf7ee;border:1.5px solid var(--brown);height:0;overflow:hidden}
 .sheetinner{position:absolute;inset:0}
-.sheet .p{position:absolute;background:var(--tan);border:1px solid #7c6142;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.sheet .p span{font-size:1em;font-weight:700;color:#5b4326}
+.sheet .p{position:absolute;background:var(--tan);border:1px solid rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.sheet .p span{font-size:1em;font-weight:700;color:inherit}
 .sheet .p.odd{background:var(--tan-2)}
 .sheet .off{position:absolute;background:repeating-linear-gradient(45deg,#efe9dc,#efe9dc 5px,#e3dccb 5px,#e3dccb 10px);border:1px dashed #b9a582;display:flex;align-items:center;justify-content:center;font-size:10px;color:#8a7a63;text-align:center;padding:2px}
 .sheet .trimzone{position:absolute;border:1px dashed #d3c3a2}
