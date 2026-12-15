@@ -8,7 +8,7 @@
 <a id="dl" style="display:none;padding:16px 26px;background:#6b4423;color:#fff;border-radius:14px;font-size:20px;font-weight:700;text-decoration:none" download="najjar-alkhashab.apk">تحميل التطبيق (APK)</a>
 <p style="color:#8a7554;font-size:14px;margin-top:26px">إذا ظهر تحذير من المتصفح، اختر «تنزيل» ثم افتح الملف واسمح بالتثبيت من هذا المصدر.</p>
 <script>
-Promise.all(['apk5-part0.b64','apk5-part1.b64','apk5-part2.b64','apk5-part3.b64','apk5-part4.b64'].map(function(f){return fetch(f+'?v=1').then(function(r){return r.text()})})).then(function(ps){
+Promise.all(['apk8-part0.b64','apk8-part1.b64','apk8-part2.b64','apk8-part3.b64','apk8-part4.b64'].map(function(f){return fetch(f+'?v=1').then(function(r){return r.text()})})).then(function(ps){
   var t=ps.join('');
   var bin=atob(t.replace(/\s/g,''));
   var u8=new Uint8Array(bin.length);
