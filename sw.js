@@ -1,4 +1,4 @@
-var CACHE = 'najjar-v1';
+var CACHE = 'najjar-v2';
 self.addEventListener('install', function (e) {
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(['./', './index.html']); }).catch(function () {}));
