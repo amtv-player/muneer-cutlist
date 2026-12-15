@@ -1,9 +1,8 @@
-/* extras.js — قوالب الأثاث + الكاميرا + الرسمة ثلاثية الأبعاد
-   ملف منفصل حتى يبقى ملف التطبيق الأساسي صغير وقابل للنشر. */
+/* extras.js — قوالب الأثاث + الكاميرا + الرسمة ثلاثية الأبعاد */
 (function () {
 'use strict';
+function boot() {
 var A = window.NJAPI;
-if (!A) return;
 var job = A.job, save = A.save, uid = A.uid, num = A.num, n1 = A.n1, el = A.el, esc = A.esc, toast = A.toast;
 var $ = A.$, boardColors = A.boardColors, renderGrid = A.renderGrid, renderHeader = A.renderHeader;
 var renderBacks = A.renderBacks, renderPieces = A.renderPieces, renderResult = A.renderResult;
@@ -296,4 +295,14 @@ window.NJX = {
     if ($('camImg')) $('camImg').addEventListener('click', function () { $('camImg').classList.toggle('zoomed'); });
   }
 };
+try { NJX.init(); } catch (e1) {}
+try { renderShapes(); } catch (e2) {}
+}
+
+function wait() {
+  if (window.NJAPI) { try { boot(); } catch (e) { } return; }
+  setTimeout(wait, 60);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wait);
+else wait();
 })();
