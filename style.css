@@ -498,3 +498,9 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .cutbtn.on { background: #1f8a4c; border-color: #1f8a4c; color: #fff; }
 .board-done { outline: 3px solid #1f8a4c; outline-offset: 4px; border-radius: 14px; }
 .cutbadge { display: inline-block; margin-top: 6px; background: #1f8a4c; color: #fff; font-weight: 800; font-size: 13px; padding: 5px 12px; border-radius: 999px; }
+
+/* بطاقة التصدير — باينة دائمًا داخل صفحة النتيجة */
+.exportcard { margin: 12px 0 16px; padding: 12px; border: 2px solid #b98b3f; border-radius: 16px; background: #fffaf0; display: flex; flex-direction: column; gap: 8px; }
+.exportcard .btn { width: 100%; }
+.exportcard .exportbig { font-size: 18px; font-weight: 800; min-height: 56px; }
+.exportcard .hint { font-size: 12.5px; line-height: 1.55; color: #6b5535; }
