@@ -106,7 +106,7 @@
       <div class="varchips" id="shapeList" style="margin-top:8px"></div>
       <div class="pfields" id="shapeParams" style="margin-top:10px"></div>
       <button type="button" class="btn primary wide" id="shapeAdd" style="margin-top:10px">أضف قطع هذا الشكل للوظيفة</button>
-      <button type="button" class="btn wide" id="c3dBtn" style="margin-top:10px">شوف الشكل 3D 🔄</button>
+      <button type="button" class="btn wide" id="c3dBtn" style="margin-top:10px">شوف الشكل 3D</button>
     </div>
 
     <div class="card sec-card" id="c3dCard" style="display:none">
@@ -124,9 +124,9 @@
       <div class="hint" style="margin:0 0 8px">ظهر بسماكة 3 مم، مقاسه بتحطه أنت. بياخد لوحه لحاله وما بينحسب مع 18 مم. بتقدر تضيف أكتر من مقاس.</div>
       <div id="backList"></div>
       <div class="hw-add">
-        <input type="number" id="bkL" placeholder="طول سم" step="0.1" min="1" inputmode="decimal">
-        <input type="number" id="bkW" placeholder="عرض سم" step="0.1" min="1" inputmode="decimal">
-        <input type="number" id="bkQty" placeholder="العدد" step="1" min="1" inputmode="numeric" value="1">
+        <label class="haf"><span>الطول سم</span><input type="number" id="bkL" step="0.1" min="1" inputmode="decimal"></label>
+        <label class="haf"><span>العرض سم</span><input type="number" id="bkW" step="0.1" min="1" inputmode="decimal"></label>
+        <label class="haf"><span>العدد</span><input type="number" id="bkQty" step="1" min="1" inputmode="numeric" value="1"></label>
         <button class="btn" id="bkAdd">أضف</button>
       </div>
     </div>
@@ -249,9 +249,9 @@
       <div class="hint" style="margin:0 0 8px">التطبيق يختار من هالألواح الأنسب لكل لون ويحسب عدد الألواح المستخدمة.</div>
       <div id="stockList"></div>
       <div class="hw-add">
-        <input type="number" id="stL" placeholder="طول سم" step="1" min="20" inputmode="numeric">
-        <input type="number" id="stW" placeholder="عرض سم" step="1" min="20" inputmode="numeric">
-        <input type="number" id="stQty" placeholder="العدد" step="1" min="1" inputmode="numeric" value="10">
+        <label class="haf"><span>الطول سم</span><input type="number" id="stL" step="1" min="20" inputmode="numeric"></label>
+        <label class="haf"><span>العرض سم</span><input type="number" id="stW" step="1" min="20" inputmode="numeric"></label>
+        <label class="haf"><span>العدد</span><input type="number" id="stQty" step="1" min="1" inputmode="numeric" value="10"></label>
         <button class="btn" id="stAdd">أضف</button>
       </div>
     </div>
@@ -261,9 +261,9 @@
       <div class="hint" style="margin:0 0 8px">قطع ناقصة بالورشة — التطبيق بيستعملها أول قبل ما يحسب لوح جديد. اللون والسماكة بياخدهم من الافتراضي فوق بتبويب القطع.</div>
       <div id="leftoverList"></div>
       <div class="hw-add">
-        <input type="number" id="loL" placeholder="طول سم" step="0.1" min="1" inputmode="decimal">
-        <input type="number" id="loW" placeholder="عرض سم" step="0.1" min="1" inputmode="decimal">
-        <input type="number" id="loQty" placeholder="العدد" step="1" min="1" inputmode="numeric" value="1">
+        <label class="haf"><span>الطول سم</span><input type="number" id="loL" step="0.1" min="1" inputmode="decimal"></label>
+        <label class="haf"><span>العرض سم</span><input type="number" id="loW" step="0.1" min="1" inputmode="decimal"></label>
+        <label class="haf"><span>العدد</span><input type="number" id="loQty" step="1" min="1" inputmode="numeric" value="1"></label>
         <button class="btn" id="loAdd">أضف</button>
       </div>
     </div>
