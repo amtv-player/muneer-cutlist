@@ -2200,21 +2200,73 @@ function init() {
     $('pasteGo').addEventListener('click', function () {
       var txt = ($('pasteBox').value || '');
       var lines = txt.split(/\r?\n/);
-      var d = defs(), j = job(), added = 0;
+      var parsed = [];
       lines.forEach(function (ln) {
-        var nums = (ln.match(/\d+(?:[.,\u066B]\d+)?/g) || []).map(function (x) { return num(x); }).filter(function (v) { return v > 0; });
-        if (nums.length < 2) return;
-        var L = nums[0], W = nums[1];
-        var q = nums.length > 2 ? Math.max(1, Math.round(nums[2])) : 1;
-        j.pieces.push({ id: uid(), name: '', L: L, W: W, qty: q, thick: d.thick, color: d.color,
-          grain: d.grain, edges: { front: false, back: false, left: false, right: false }, on: true });
-        added += 1;
+        var g = /(\d+(?:[.,\u066B]\d+)?)\s*[xX×*]\s*(\d+(?:[.,\u066B]\d+)?)/g;
+        var pair = null, mm;
+        while ((mm = g.exec(ln))) {
+          var a1 = num(mm[1]), a2 = num(mm[2]);
+          if (a1 >= 10 && a2 >= 10) { pair = mm; break; }
+        }
+        var L = NaN, W = NaN, rest = ln;
+        if (pair) {
+          L = num(pair[1]); W = num(pair[2]);
+          rest = ln.replace(pair[0], ' ');
+        } else {
+          var all = (ln.match(/\d+(?:[.,\u066B]\d+)?/g) || []).map(function (x) { return num(x); }).filter(function (v) { return v >= 10; });
+          if (all.length < 2) return;
+          L = all[0]; W = all[1];
+        }
+        if (!(L > 0) || !(W > 0)) return;
+        var q = 1;
+        var afterTxt = pair ? ln.slice(pair.index + pair[0].length) : rest;
+        var qm = (afterTxt.match(/(?:^|\s)(\d{1,3})(?:\s|$)/g) || [])
+          .map(function (s) { return parseInt(s.replace(/\D/g, ''), 10); })
+          .filter(function (v) { return v > 0 && v < 100; });
+        if (qm.length) q = qm[qm.length - 1];
+        parsed.push({ L: L, W: W, qty: q });
       });
-      if (!added) { toast('ما لقيت مقاسات باللصقة'); return; }
-      save(); renderGrid(); renderHeader();
-      $('pasteBox').value = '';
-      $('pasteCard').style.display = 'none';
-      toast('انضاف ' + added + ' سطر');
+      var box = $('pasteReview');
+      if (!parsed.length) { box.style.display = 'none'; toast('ما لقيت مقاسات باللصقة'); return; }
+      box.innerHTML = '';
+      box.appendChild(el('div', 'rvtitle', 'راجع المقاسات قبل ما تنضاف (' + parsed.length + ' سطر)'));
+      parsed.forEach(function (r, i) {
+        var row = el('div', 'rvrow');
+        var mkIn = function (val, w) {
+          var inp = document.createElement('input');
+          inp.type = 'text'; inp.inputMode = 'decimal'; inp.value = val; inp.className = w;
+          return inp;
+        };
+        var lI = mkIn(r.L, 'rvL'), wI = mkIn(r.W, 'rvW'), qI = mkIn(r.qty, 'rvQ');
+        var del = el('button', 'iconbtn', '✕'); del.type = 'button';
+        del.addEventListener('click', function () { row.remove(); });
+        row.appendChild(lI); row.appendChild(el('span', 'rvx', '×')); row.appendChild(wI);
+        row.appendChild(el('span', 'rvx', '×')); row.appendChild(qI); row.appendChild(del);
+        row._vals = function () { return { L: num(lI.value), W: num(wI.value), qty: Math.max(1, Math.round(num(qI.value)) || 1) }; };
+        box.appendChild(row);
+      });
+      var ok = el('button', 'btn primary wide', 'أضف ' + parsed.length + ' قطعة');
+      ok.type = 'button';
+      ok.addEventListener('click', function () {
+        var d = defs(), j = job(), n = 0;
+        Array.prototype.forEach.call(box.querySelectorAll('.rvrow'), function (row) {
+          if (!row._vals) return;
+          var v = row._vals();
+          if (!(v.L > 0) || !(v.W > 0)) return;
+          j.pieces.push({ id: uid(), name: '', L: v.L, W: v.W, qty: v.qty, thick: d.thick, color: d.color,
+            grain: d.grain, edges: { front: false, back: false, left: false, right: false }, on: true });
+          n += 1;
+        });
+        if (!n) { toast('ما في سطر صالح'); return; }
+        save(); renderGrid(); renderHeader();
+        $('pasteBox').value = '';
+        box.style.display = 'none';
+        $('pasteCard').style.display = 'none';
+        toast('انضاف ' + n + ' قطعة');
+      });
+      box.appendChild(ok);
+      box.style.display = 'block';
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   }
   if ($('btnUpdNow')) $('btnUpdNow').addEventListener('click', function () {
