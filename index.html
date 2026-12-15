@@ -529,6 +529,7 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
       <div class="grid" id="pieceGrid"></div>
 
       <button type="button" class="btn primary wide startbtn" id="btnStart">ابدأ — احسب القائمة ◀</button>
+      <button type="button" class="btn wide" id="btnSave">حفظ</button>
       <datalist id="colorList"></datalist>
       <datalist id="nameList"></datalist>
     </div>
@@ -639,20 +640,21 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
       <label class="switch"><input type="checkbox" id="sOneSheet"><span>لوح واحد فقط (نشوف شو يشيل)</span></label>
     </div>
 
-    <div class="card">
-      <div class="card-title">العتاد (تكتبه أنت)</div>
+    <div class="card danger-zone">
+      <button class="btn danger" id="btnDeleteJob">حذف هذه الوظيفة</button>
+    </div>
+  
+    <div class="card" id="accCard">
+      <div class="card-title">إكسسوارات</div>
+      <div class="hint" style="margin:0 0 8px">كل ما بيركب على القطع: مفصلات، مقابض، براغي، مجاري، قضبان… اكتب الاسم والعدد.</div>
       <div id="hwList"></div>
       <div class="hw-add">
-        <input type="text" id="hwName" placeholder="اسم العتاد: قضبان، حمالات، مجاري، مفصلات، مقابض…">
+        <input type="text" id="hwName" placeholder="مفصلات، مقابض، براغي، مجاري، قضبان…">
         <input type="number" id="hwQty" placeholder="العدد" inputmode="numeric" step="1" min="1" value="1">
         <button class="btn" id="hwAdd">أضف</button>
       </div>
     </div>
-
-    <div class="card danger-zone">
-      <button class="btn danger" id="btnDeleteJob">حذف هذه الوظيفة</button>
-    </div>
-  </section>
+</section>
 
 </main>
 
@@ -2641,6 +2643,16 @@ function init() {
     });
   }
   if ($('btnStart')) $('btnStart').addEventListener('click', function () { showTab('result'); window.scrollTo(0, 0); });
+  if ($('btnSave')) $('btnSave').addEventListener('click', function () {
+    var j = job();
+    j.updated = Date.now();
+    if (!j.name || j.name === 'وظيفة جديدة') {
+      var d = new Date();
+      j.name = 'وظيفة ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    save(); renderHeader(); renderJobs();
+    toast('تم الحفظ');
+  });
   if ($('szL')) {
     ['szL', 'szW'].forEach(function (id) {
       $(id).addEventListener('change', function () {
@@ -2718,4 +2730,4 @@ else init();
 
 </script>
 </body>
-  </html>
+        </html>
