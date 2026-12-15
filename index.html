@@ -470,6 +470,9 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .sheetwrap .sname{display:flex;align-items:center;gap:6px}
 .scolor{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #9a8464;flex:0 0 auto}
 
+.colchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.cchip{padding:8px 12px;font-size:13px;font-weight:700;border:1.5px solid #9a8464;border-radius:20px;color:#3b2b18;font-family:inherit}
+
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -531,6 +534,7 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
           <div class="seg" id="patternSeg"><button type="button" data-p="0">بدون رسمة</button><button type="button" data-p="1">فيه رسمة</button></div>
         </div>
         <div class="hint" id="patHint" style="display:none;margin:6px 0 0">اللوح فيه رسمة: القطع ما بتلف، وكل قطعة بتنزل باتجاهها متل ما كتبتها.</div>
+        <div class="colchips" id="colorChips"></div>
         <div class="szpresets" id="szPresets">
           <button type="button" data-sz="280,210">280 × 210</button>
           <button type="button" data-sz="210,280">210 × 280</button>
@@ -2558,6 +2562,26 @@ function renderBoards() {
   });
 }
 
+var BOARD_COLORS = ['كريمي', 'أزرق', 'أخضر', 'هلو ياس', 'أبيض', 'رمادي', 'بني', 'أحمر'];
+
+function renderColorChips() {
+  var box = $('colorChips');
+  if (!box) return;
+  box.innerHTML = '';
+  BOARD_COLORS.forEach(function (c) {
+    var b = el('button', 'cchip', c);
+    b.type = 'button';
+    b.style.background = colorHex(c);
+    b.addEventListener('click', function () {
+      var j = job(), s0 = j.stocks[0] || { L: 210, W: 280 };
+      j.stocks.push({ id: uid(), L: s0.L, W: s0.W, qty: 1, color: c });
+      save(); renderBoards(); renderHeader();
+      toast('لوح ' + c);
+    });
+    box.appendChild(b);
+  });
+}
+
 function renderAll() {
   renderHeader();
   renderPieces();
@@ -2565,6 +2589,7 @@ function renderAll() {
   renderSettings();
   renderDatalists();
   renderBoards();
+  renderColorChips();
   if (currentTab === 'result') renderResult();
   if (currentTab === 'jobs') renderJobs();
 }
