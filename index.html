@@ -486,6 +486,13 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .plabel.tiny{font-size:7px;line-height:1}
 .plabel.tiny i{font-size:7px}
 
+.cchip.cadd{background:#fffdf7;border-style:dashed}
+.colornew{display:none;gap:8px;margin-top:8px}
+.colornew input{flex:1;padding:11px 10px;font-size:15px;border:2px solid var(--band);border-radius:10px;font-family:inherit;background:#fffdf7;color:var(--ink)}
+.colornew .btn{flex:0 0 auto}
+
+#pasteBox{width:100%;padding:12px;font-size:16px;border:2px solid var(--band);border-radius:12px;font-family:inherit;background:#fffdf7;color:var(--ink);margin-bottom:10px;direction:ltr;text-align:left}
+
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -558,6 +565,13 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 
       <button type="button" class="btn primary wide startbtn" id="btnStart">ابدأ — احسب القائمة ◀</button>
       <button type="button" class="btn wide" id="btnSave">حفظ</button>
+      <button type="button" class="btn wide" id="btnPaste">لصق مقاسات من ملف أو رسالة</button>
+      <div class="card" id="pasteCard" style="display:none">
+        <div class="card-title">لصق المقاسات</div>
+        <div class="hint" style="margin:0 0 8px">انسخ سطور المقاسات والصقها هنا. كل سطر: الطول ثم العرض ثم العدد (مثال: 196.4 50 3). السطر اللي بلا عدد بينزل قطعة واحدة.</div>
+        <textarea id="pasteBox" rows="6" placeholder="196.4 50 3&#10;200 60 2&#10;43.4 50 4"></textarea>
+        <button type="button" class="btn primary wide" id="pasteGo">أضف المقاسات</button>
+      </div>
       <datalist id="colorList"></datalist>
       <datalist id="nameList"></datalist>
     </div>
@@ -714,15 +728,27 @@ var formState = { grain: 'none', edges: { front: false, back: false, left: false
 function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3); }
 
 function load() {
+  var raw = null;
+  try { raw = localStorage.getItem(KEY); } catch (e) {}
   try {
-    var raw = localStorage.getItem(KEY);
     if (raw) {
       var d = JSON.parse(raw);
       if (d && Array.isArray(d.jobs)) store = d;
     }
   } catch (e) { /* ignore */ }
+  if (!store.jobs.length) {
+    try {
+      var bak = localStorage.getItem(KEY + '_bak');
+      if (bak) {
+        var b = JSON.parse(bak);
+        if (b && Array.isArray(b.jobs) && b.jobs.length) store = b;
+      }
+    } catch (e2) {}
+  }
+  try { if (raw) localStorage.setItem(KEY + '_bak', raw); } catch (e3) {}
   if (!store.jobs.length) store.jobs.push(makeJob('وظيفة جديدة'));
   if (!store.activeId || !getJob(store.activeId)) store.activeId = store.jobs[0].id;
+  if (store.draft && typeof store.draft === 'object') draft = { L: store.draft.L || '', W: store.draft.W || '', qty: store.draft.qty || '' };
   store.colors = store.colors || [];
   store.names = store.names || [];
   store.jobs.forEach(function (j) {
@@ -928,7 +954,7 @@ function renderGrid() {
     inp.dataset.f = f;
     inp.value = draft[f] || '';
     inp.placeholder = '';
-    inp.addEventListener('input', function () { draft[f] = inp.value; });
+    inp.addEventListener('input', function () { draft[f] = inp.value; store.draft = draft; save(); });
     inp.addEventListener('focus', function () { lastCell = inp; try { inp.select(); } catch (e) {} });
     inp.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); inp.blur(); nextCell(); }
@@ -2491,6 +2517,7 @@ function checkUpdate() {
     if (inApp) { if (skipped !== v) showUpdateBar(v); return; }
     if (sessionStorage.getItem('upd' + v)) return;
     sessionStorage.setItem('upd' + v, '1');
+    try { store.draft = draft; save(); } catch (e) {}
     var done = function () { location.reload(); };
     if (window.caches && caches.keys) {
       caches.keys().then(function (ks) {
@@ -2616,24 +2643,63 @@ function renderBoards() {
   });
 }
 
-var BOARD_COLORS = ['كريمي', 'أزرق', 'أخضر', 'هلو ياس', 'أبيض', 'رمادي', 'بني', 'أحمر'];
+var BOARD_COLORS = ['بني', 'أبيض', 'كريم', 'أسود'];
+
+function addBoardColor(c) {
+  var j = job(), s0 = j.stocks[0] || { L: 210, W: 280 };
+  j.stocks.push({ id: uid(), L: s0.L, W: s0.W, qty: 1, color: c });
+  if (c && store.colors.indexOf(c) < 0) store.colors.push(c);
+  save(); renderBoards(); renderHeader(); renderColorChips();
+  toast('لوح ' + c);
+}
 
 function renderColorChips() {
   var box = $('colorChips');
   if (!box) return;
   box.innerHTML = '';
-  BOARD_COLORS.forEach(function (c) {
+  var seen = {};
+  var list = BOARD_COLORS.concat((store.colors || []).filter(function (c) {
+    return c && BOARD_COLORS.indexOf(c) < 0;
+  }));
+  list.forEach(function (c) {
+    if (seen[c]) return;
+    seen[c] = 1;
     var b = el('button', 'cchip', c);
     b.type = 'button';
     b.style.background = colorHex(c);
-    b.addEventListener('click', function () {
-      var j = job(), s0 = j.stocks[0] || { L: 210, W: 280 };
-      j.stocks.push({ id: uid(), L: s0.L, W: s0.W, qty: 1, color: c });
-      save(); renderBoards(); renderHeader();
-      toast('لوح ' + c);
-    });
+    b.addEventListener('click', function () { addBoardColor(c); });
     box.appendChild(b);
   });
+  var add = el('button', 'cchip cadd', '+ لون');
+  add.type = 'button';
+  add.addEventListener('click', function () {
+    var row = $('colorNewRow');
+    if (row) row.style.display = row.style.display === 'none' ? 'flex' : 'none';
+  });
+  box.appendChild(add);
+  var row = $('colorNewRow');
+  if (!row) {
+    row = el('div', 'colornew');
+    row.id = 'colorNewRow';
+    var inp = el('input');
+    inp.type = 'text';
+    inp.id = 'colorNewName';
+    inp.placeholder = 'اسم لونك: جوزي، رمادي…';
+    var ok = el('button', 'btn', 'أضف');
+    ok.type = 'button';
+    var commit = function () {
+      var v = (inp.value || '').trim();
+      if (!v) return;
+      addBoardColor(v);
+      inp.value = '';
+      row.style.display = 'none';
+    };
+    ok.addEventListener('click', commit);
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+    row.appendChild(inp); row.appendChild(ok);
+    row.style.display = 'none';
+    box.parentNode.insertBefore(row, box.nextSibling);
+  }
 }
 
 function renderAll() {
@@ -2657,21 +2723,23 @@ function init() {
     if (isDemo) seedDemo();
   } catch (e) {}
 
-  // افتح دائمًا على وظيفة فاضية، والوظيفة السابقة تنحفظ بالمحفوظات
+  // لا نفتح وظيفة فاضية: نرجّع نفس الوظيفة اللي كان يشتغل عليها، حتى بعد تحديث أو إعادة تحميل
   if (!isDemo) {
     try {
       var cur = job();
-      if (cur && ((cur.pieces && cur.pieces.length) || (cur.backs && cur.backs.length) || (cur.leftovers && cur.leftovers.length))) {
+      var had = cur && ((cur.pieces && cur.pieces.length) || (cur.backs && cur.backS && false) || (cur.leftovers && cur.leftovers.length));
+      if (cur && cur.pieces && cur.pieces.length) {
         if (!cur.name || cur.name === 'وظيفة جديدة') {
           var d = new Date(cur.updated || Date.now());
           var p2 = function (n) { return (n < 10 ? '0' : '') + n; };
           cur.name = 'وظيفة ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
         }
-        var nj = makeJob('وظيفة جديدة');
-        store.jobs.push(nj);
-        store.activeId = nj.id;
-        save();
+        if (store.v !== APP_VERSION) {
+          setTimeout(function () { toast('وظيفتك محفوظة ورجعت متل ما كانت'); }, 400);
+        }
       }
+      store.v = APP_VERSION;
+      save();
     } catch (e) {}
   }
 
@@ -2788,6 +2856,32 @@ function init() {
     });
   }
   if ($('btnStart')) $('btnStart').addEventListener('click', function () { showTab('result'); window.scrollTo(0, 0); });
+  if ($('btnPaste')) {
+    $('btnPaste').addEventListener('click', function () {
+      var c = $('pasteCard');
+      c.style.display = c.style.display === 'none' ? 'block' : 'none';
+      if (c.style.display === 'block') { try { $('pasteBox').focus(); } catch (e) {} }
+    });
+    $('pasteGo').addEventListener('click', function () {
+      var txt = ($('pasteBox').value || '');
+      var lines = txt.split(/\r?\n/);
+      var d = defs(), j = job(), added = 0;
+      lines.forEach(function (ln) {
+        var nums = (ln.match(/\d+(?:[.,\u066B]\d+)?/g) || []).map(function (x) { return num(x); }).filter(function (v) { return v > 0; });
+        if (nums.length < 2) return;
+        var L = nums[0], W = nums[1];
+        var q = nums.length > 2 ? Math.max(1, Math.round(nums[2])) : 1;
+        j.pieces.push({ id: uid(), name: '', L: L, W: W, qty: q, thick: d.thick, color: d.color,
+          grain: d.grain, edges: { front: false, back: false, left: false, right: false }, on: true });
+        added += 1;
+      });
+      if (!added) { toast('ما لقيت مقاسات باللصقة'); return; }
+      save(); renderGrid(); renderHeader();
+      $('pasteBox').value = '';
+      $('pasteCard').style.display = 'none';
+      toast('انضاف ' + added + ' سطر');
+    });
+  }
   if ($('btnSave')) $('btnSave').addEventListener('click', function () {
     var j = job();
     j.updated = Date.now();
