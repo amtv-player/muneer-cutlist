@@ -491,3 +491,10 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .rvrow{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .rvrow input{flex:1;min-width:0;padding:9px 6px;font-size:15px;font-weight:700;text-align:center;border:2px solid var(--band);border-radius:9px;background:#fffdf7;font-family:inherit;color:var(--ink)}
 .rvx{font-size:13px;color:#8a7554}
+
+/* علامة «تم القص» على كل لوح */
+.sname { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cutbtn { margin-inline-start: auto; background: #fff; border: 1.5px solid #c9b48f; color: #6b4f2a; border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 800; min-height: 42px; font-family: inherit; }
+.cutbtn.on { background: #1f8a4c; border-color: #1f8a4c; color: #fff; }
+.board-done { outline: 3px solid #1f8a4c; outline-offset: 4px; border-radius: 14px; }
+.cutbadge { display: inline-block; margin-top: 6px; background: #1f8a4c; color: #fff; font-weight: 800; font-size: 13px; padding: 5px 12px; border-radius: 999px; }
