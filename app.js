@@ -3,7 +3,7 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 21;
+var APP_VERSION = 22;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'simple', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -568,6 +568,23 @@ function newJob() {
 }
 
 /* ---------------- settings ---------------- */
+var THEMES = ['brown', 'olive', 'sea', 'rose', 'charcoal'];
+function applyTheme(name) {
+  var t = THEMES.indexOf(name) >= 0 ? name : 'brown';
+  if (t === 'brown') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', t);
+  store.theme = t;
+  Array.prototype.forEach.call(document.querySelectorAll('#themeRow .themebtn'), function (b) {
+    b.classList.toggle('on', b.getAttribute('data-theme') === t);
+  });
+}
+
+function setTheme(name) {
+  applyTheme(name);
+  try { save(); } catch (e) {}
+  toast('تغيّر شكل التطبيق');
+}
+
 function renderSettings() {
   var j = job(), s = j.settings;
   $('sJobName').value = j.name || '';
@@ -575,6 +592,9 @@ function renderSettings() {
   $('sLabels').checked = s.labels !== false;
   $('sOneSheet').checked = !!s.oneSheet;
   renderStocks();
+  Array.prototype.forEach.call(document.querySelectorAll('#themeRow .themebtn'), function (b) {
+    b.classList.toggle('on', b.getAttribute('data-theme') === (store.theme || 'brown'));
+  });
   Array.prototype.forEach.call(document.querySelectorAll('#kerfSeg button'), function (b) {
     b.classList.toggle('on', parseFloat(b.getAttribute('data-kerf')) === s.kerf);
   });
@@ -2426,6 +2446,7 @@ function renderAll() {
 
 function init() {
   load();
+  try { applyTheme(store.theme || 'brown'); } catch (e0) {}
   var isDemo = false;
   try {
     var q = location.search;
@@ -2644,6 +2665,9 @@ function init() {
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
   }
+  Array.prototype.forEach.call(document.querySelectorAll('#themeRow .themebtn'), function (b) {
+    b.addEventListener('click', function () { setTheme(b.getAttribute('data-theme')); });
+  });
   if ($('impBtn')) $('impBtn').addEventListener('click', function () { var f = $('impFile'); if (f) f.click(); });
   if ($('impFile')) {
     $('impFile').addEventListener('change', function () {
