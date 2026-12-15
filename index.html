@@ -459,6 +459,14 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 .prow .pcell:first-child .cellinput,.prow .pcell:nth-child(2) .cellinput{font-size:18px}
 .szpresets button{font-size:13px;padding:8px 6px}
 
+/* banding counters */
+.bandcounts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.bcrow{display:flex;align-items:center;gap:10px}
+.bclbl{font-size:13px;font-weight:700;color:#7a6a52;min-width:76px}
+.bcseg{display:flex;gap:6px;flex:1}
+.bcbtn{flex:1;padding:10px 0;font-size:16px;font-weight:800;border:2px solid var(--band);border-radius:10px;background:#fffdf7;color:var(--ink);font-family:inherit}
+.bcbtn.on{background:var(--band);color:#fff}
+
 </style>
 
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -810,14 +818,33 @@ var EDGE_ORDER = ['front', 'back', 'left', 'right'];
 var openRow = null;          // id of the row whose panel is open
 var draft = { L: '', W: '', qty: '' };
 
-function bandLabel(e) {
-  var on = EDGE_ORDER.filter(function (k) { return e && e[k]; });
-  if (!on.length) return 'بدون';
-  if (on.length === 4) return 'الأربعة';
-  return on.map(function (k) { return EDGE_NAMES[k]; }).join(' و');
+function bandCounts(p) {
+  var e = (p && p.edges) || {};
+  return { L: (e.front ? 1 : 0) + (e.back ? 1 : 0), W: (e.left ? 1 : 0) + (e.right ? 1 : 0) };
 }
-function hasBand(e) { return EDGE_ORDER.some(function (k) { return e && e[k]; }); }
 
+function setBandCount(p, dir, n) {
+  p.edges = p.edges || {};
+  n = Math.max(0, Math.min(2, n | 0));
+  if (dir === 'L') {
+    p.edges.front = n >= 1;
+    p.edges.back = n >= 2;
+  } else {
+    p.edges.right = n >= 1;
+    p.edges.left = n >= 2;
+  }
+}
+
+function bandLabel(e) {
+  var c = bandCounts({ edges: e });
+  var parts = [];
+  if (c.L) parts.push('طولي ×' + c.L);
+  if (c.W) parts.push('عرضي ×' + c.W);
+  if (!parts.length) return 'بلا';
+  return parts.join(' + ');
+}
+
+function hasBand(e) { var c = bandCounts({ edges: e }); return !!(c.L || c.W); }
 function bandIcon(e) {
   var d = el('div', 'emini');
   EDGE_ORDER.forEach(function (k) {
@@ -942,19 +969,27 @@ function rowPanel(p, i) {
     setTimeout(function () { focusRowStart(isLast ? null : i + 1); }, 30);
   });
 
-  var edges = el('div', 'epick');
-  EDGE_ORDER.forEach(function (k) {
-    var b = el('button', 'epbtn' + (p.edges && p.edges[k] ? ' on' : ''), EDGE_NAMES[k]);
-    b.type = 'button';
-    b.addEventListener('click', function () {
-      p.edges = p.edges || {};
-      p.edges[k] = !p.edges[k];
-      save(); renderGrid();
+  var edges = el('div', 'bandcounts');
+  [['L', 'بنط طولي'], ['W', 'بنط عرضي']].forEach(function (row) {
+    var c = bandCounts(p);
+    var wrap = el('div', 'bcrow');
+    wrap.appendChild(el('div', 'bclbl', row[1]));
+    var seg = el('div', 'bcseg');
+    [0, 1, 2].forEach(function (n) {
+      var b = el('button', 'bcbtn' + (c[row[0]] === n ? ' on' : ''), String(n));
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        setBandCount(p, row[0], n);
+        p.updated = Date.now();
+        save(); renderGrid(); renderHeader();
+      });
+      seg.appendChild(b);
     });
-    edges.appendChild(b);
+    wrap.appendChild(seg);
+    edges.appendChild(wrap);
   });
   var ph = el('div', 'phead');
-  ph.appendChild(el('div', 'plabel2', 'الحرف على أي حافة؟'));
+  ph.appendChild(el('div', 'plabel2', 'الحرف: كم بنط طولي وكم عرضي؟'));
   ph.appendChild(doneBtn);
   panel.appendChild(ph);
   panel.appendChild(edges);
@@ -2730,4 +2765,4 @@ else init();
 
 </script>
 </body>
-        </html>
+  </html>
