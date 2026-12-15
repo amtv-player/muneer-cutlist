@@ -484,3 +484,10 @@ table.cl td.numcell{color:#8a7a63;font-size:12px;width:26px}
 #pasteBox{width:100%;padding:12px;font-size:16px;border:2px solid var(--band);border-radius:12px;font-family:inherit;background:#fffdf7;color:var(--ink);margin-bottom:10px;direction:ltr;text-align:left}
 
 .plabel .dir{display:inline-block;font-style:normal;font-size:1.1em;margin:0 3px;opacity:.85}
+
+/* paste / OCR review */
+.review{margin-top:12px;border-top:1px dashed var(--band);padding-top:10px}
+.rvtitle{font-size:13px;font-weight:800;color:#6b4423;margin-bottom:8px}
+.rvrow{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.rvrow input{flex:1;min-width:0;padding:9px 6px;font-size:15px;font-weight:700;text-align:center;border:2px solid var(--band);border-radius:9px;background:#fffdf7;font-family:inherit;color:var(--ink)}
+.rvx{font-size:13px;color:#8a7554}
