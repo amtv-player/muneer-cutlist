@@ -3,7 +3,7 @@
 'use strict';
 
 var KEY = 'muneer_cutlist_v3';
-var APP_VERSION = 18;
+var APP_VERSION = 19;
 var DEFAULTS = { sheetW: 210, sheetH: 280, thick: 18, kerf: 3, trim: 1, mode: 'advanced', labels: true, oneSheet: false };
 var DEFAULT_STOCKS = [{ L: 210, W: 280, qty: 10 }];
 
@@ -1363,6 +1363,20 @@ function computeJob(j) {
 }
 
 /* ================= render: result ================= */
+function exportCard(big) {
+  var box = el('div', 'exportcard' + (big ? ' big' : ''));
+  var b1 = el('button', 'btn primary wide exportbig', '⬇ تصدير PDF');
+  b1.type = 'button';
+  b1.addEventListener('click', function () { savePDF(); });
+  box.appendChild(b1);
+  var b2 = el('button', 'btn wide', 'حفظ صورة (PNG)');
+  b2.type = 'button';
+  b2.addEventListener('click', function () { saveImage(); });
+  box.appendChild(b2);
+  box.appendChild(el('div', 'hint', 'ملف الـ PDF فيه كل المقاسات جواه. على التلفون التاني: افتح التطبيق ← «استيراد وظيفة من ملف PDF» ← اختر نفس الملف، وبتنفتح الوظيفة كاملة.'));
+  return box;
+}
+
 function boardsWord(n) {
   if (n === 1) return 'لوح واحد';
   if (n === 2) return 'لوحان';
@@ -1397,6 +1411,7 @@ function renderResult() {
   var sub = el('div', 'doc-sub');
   sub.innerHTML = (j.name ? '<b>' + esc(j.name) + '</b><br>' : '') + n1(R.totalPieces) + ' قطعة · ' + R.colorCount + ' لون';
   out.appendChild(sub);
+  out.appendChild(exportCard(true));
   var st = el('div', 'settings-line');
   st.innerHTML = 'ألواح المخزون: ' + (j.stocks || []).map(function (x) { return x.L + '×' + x.W + ' ×' + x.qty; }).join(' · ') +
     '<br>سماكة اللوح ' + n1(S.thick) + ' مم · المنشار ' + S.kerf + ' مم · تنظيف الحواف ' + n1(S.trim) + ' سم · ' + modeName;
@@ -1681,6 +1696,7 @@ function renderResult() {
   close.textContent = 'منير ديكور — ورشة الأثاث والديكور';
   sec6.appendChild(close);
   out.appendChild(sec6);
+  out.appendChild(exportCard(false));
 }
 
 function cell(k, v, unit) {
