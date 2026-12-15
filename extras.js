@@ -277,6 +277,164 @@ function openCam(dataUrl) {
 }
 
 
+
+/* ================= الرسمة ثلاثية الأبعاد (خزانة وحدة تدور) ================= */
+var three3d = { yaw: -0.6, pitch: 0.28, drag: false, lx: 0, ly: 0, cfg: null };
+
+function shade(hex, f) {
+  var c = (hex || '#8a6a44').replace('#', '');
+  if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+  var r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
+  r = Math.max(0, Math.min(255, Math.round(r * f)));
+  g = Math.max(0, Math.min(255, Math.round(g * f)));
+  b = Math.max(0, Math.min(255, Math.round(b * f)));
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+
+function draw3D() {
+  var cv = $('c3d');
+  if (!cv) return;
+  var cfg = three3d.cfg;
+  var ctx = cv.getContext('2d');
+  var w = cv.width, h = cv.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#fffdf8';
+  ctx.fillRect(0, 0, w, h);
+  if (!cfg) {
+    ctx.fillStyle = '#8a7554';
+    ctx.font = '16px Cairo, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('اختار شكل من فوق واضغط «شوف 3D»', w / 2, h / 2);
+    return;
+  }
+  var W = cfg.W, H = cfg.H, D = cfg.D;
+  var maxd = Math.max(W, H, D);
+  var scale = Math.min(w, h) * 0.62 / maxd;
+  var cx = w / 2, cy = h / 2;
+  var cy0 = Math.cos(three3d.yaw), sy0 = Math.sin(three3d.yaw);
+  var cp = Math.cos(three3d.pitch), sp = Math.sin(three3d.pitch);
+  function proj(x, y, z) {
+    var X = x - W / 2, Y = y - H / 2, Z = z - D / 2;
+    var x1 = X * cy0 + Z * sy0;
+    var z1 = -X * sy0 + Z * cy0;
+    var y1 = Y * cp - z1 * sp;
+    var z2 = Y * sp + z1 * cp;
+    var persp = 1 / (1 + z2 / (maxd * 3.2));
+    return { x: cx + x1 * scale * persp, y: cy - y1 * scale * persp, z: z2 };
+  }
+  var faces = [];
+  function quad(pts, fill, stroke) {
+    var pp = pts.map(function (p) { return proj(p[0], p[1], p[2]); });
+    var depth = (pp[0].z + pp[1].z + pp[2].z + pp[3].z) / 4;
+    faces.push({ pts: pp, fill: fill, stroke: stroke, depth: depth });
+  }
+  var wood = cfg.color || '#a9793f';
+  var t = Math.max(1.2, Math.min(3, maxd * 0.012));
+  // الخلف
+  quad([[0, 0, 0], [W, 0, 0], [W, H, 0], [0, H, 0]], shade(wood, 0.55), shade(wood, 0.4));
+  // الأرضية والسقف
+  quad([[0, 0, 0], [W, 0, 0], [W, 0, D], [0, 0, D]], shade(wood, 0.75), shade(wood, 0.5));
+  quad([[0, H, 0], [W, H, 0], [W, H, D], [0, H, D]], shade(wood, 1.15), shade(wood, 0.7));
+  // الجوانب
+  quad([[0, 0, 0], [0, 0, D], [0, H, D], [0, H, 0]], shade(wood, 0.85), shade(wood, 0.5));
+  quad([[W, 0, 0], [W, 0, D], [W, H, D], [W, H, 0]], shade(wood, 0.95), shade(wood, 0.5));
+  // الأرفف
+  var n = Math.max(0, Math.round(cfg.shelves || 0));
+  for (var i = 1; i <= n; i++) {
+    var y = (H / (n + 1)) * i;
+    quad([[t, y, t], [W - t, y, t], [W - t, y, Math.max(t, D - 7)], [t, y, Math.max(t, D - 7)]], shade(wood, 1.02), shade(wood, 0.6));
+  }
+  // الأبواب أو الأدراج على الوجه الأمامي
+  var nd = Math.max(0, Math.round(cfg.doors || 0));
+  var ndr = Math.max(0, Math.round(cfg.drawers || 0));
+  if (ndr > 0) {
+    var dh = (H - 4) / ndr;
+    for (var k = 0; k < ndr; k++) {
+      var y0 = 2 + k * dh;
+      quad([[t, y0 + 0.6, D + 0.5], [W - t, y0 + 0.6, D + 0.5], [W - t, y0 + dh - 0.6, D + 0.5], [t, y0 + dh - 0.6, D + 0.5]], shade(wood, 1.1), shade(wood, 0.55));
+    }
+  } else if (nd > 0) {
+    var dw = (W - 0.6) / nd;
+    for (var j = 0; j < nd; j++) {
+      var x0 = 0.3 + j * dw;
+      quad([[x0 + 0.3, 0.6, D + 0.5], [x0 + dw - 0.3, 0.6, D + 0.5], [x0 + dw - 0.3, H - 0.6, D + 0.5], [x0 + 0.3, H - 0.6, D + 0.5]], shade(wood, 1.1), shade(wood, 0.55));
+    }
+  }
+  faces.sort(function (a, b) { return a.depth - b.depth; });
+  faces.forEach(function (f) {
+    ctx.beginPath();
+    ctx.moveTo(f.pts[0].x, f.pts[0].y);
+    for (var i2 = 1; i2 < 4; i2++) ctx.lineTo(f.pts[i2].x, f.pts[i2].y);
+    ctx.closePath();
+    ctx.fillStyle = f.fill;
+    ctx.fill();
+    ctx.strokeStyle = f.stroke;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  });
+  ctx.fillStyle = '#43301f';
+  ctx.font = 'bold 15px Cairo, system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(n1(W) + ' × ' + n1(H) + ' × ' + n1(D) + ' سم', w / 2, h - 12);
+}
+
+function show3D() {
+  var sh = shapeById(shapeId);
+  if (!sh) return;
+  var v = shapeValues(sh);
+  three3d.cfg = {
+    W: v.W || 80, H: v.H || 70, D: v.D || 35,
+    shelves: sh.params.indexOf('shelves') >= 0 ? v.shelves : 0,
+    doors: sh.params.indexOf('doors') >= 0 ? v.doors : (sh.cat === 'bed' ? 0 : (v.drawers ? 0 : 2)),
+    drawers: sh.params.indexOf('drawers') >= 0 ? v.drawers : 0,
+    color: (job().lastColor || boardColors()[0] || '#a9793f')
+  };
+  var card = $('c3dCard');
+  if (card) card.style.display = 'block';
+  var cv = $('c3d');
+  if (cv) {
+    var r = cv.getBoundingClientRect();
+    if (r.width > 0) { cv.width = Math.round(r.width * 2); cv.height = Math.round(r.height * 2); }
+  }
+  try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  draw3D();
+}
+
+function init3D() {
+  var cv = $('c3d');
+  if (!cv) return;
+  var fit = function () {
+    var r = cv.getBoundingClientRect();
+    cv.width = Math.round(r.width * 2);
+    cv.height = Math.round(r.height * 2);
+    draw3D();
+  };
+  window.addEventListener('resize', fit);
+  setTimeout(fit, 200);
+  var start = function (e) {
+    three3d.drag = true;
+    var p = e.touches ? e.touches[0] : e;
+    three3d.lx = p.clientX; three3d.ly = p.clientY;
+  };
+  var move = function (e) {
+    if (!three3d.drag) return;
+    var p = e.touches ? e.touches[0] : e;
+    three3d.yaw += (p.clientX - three3d.lx) * 0.012;
+    three3d.pitch = Math.max(-0.5, Math.min(1.1, three3d.pitch + (p.clientY - three3d.ly) * 0.008));
+    three3d.lx = p.clientX; three3d.ly = p.clientY;
+    if (e.cancelable) e.preventDefault();
+    draw3D();
+  };
+  var end = function () { three3d.drag = false; };
+  cv.addEventListener('mousedown', start); cv.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  cv.addEventListener('touchstart', start, { passive: true });
+  cv.addEventListener('touchmove', move, { passive: false });
+  cv.addEventListener('touchend', end);
+  if ($('c3dBtn')) $('c3dBtn').addEventListener('click', show3D);
+  if ($('c3dClose')) $('c3dClose').addEventListener('click', function () { $('c3dCard').style.display = 'none'; });
+}
+
 window.NJX = {
   renderShapes: renderShapes,
   init: function () {
@@ -297,6 +455,7 @@ window.NJX = {
 };
 try { NJX.init(); } catch (e1) {}
 try { renderShapes(); } catch (e2) {}
+try { init3D(); } catch (e3) {}
 }
 
 function wait() {
