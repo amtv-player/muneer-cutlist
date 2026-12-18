@@ -564,3 +564,12 @@ html[data-theme="rose"]{
 /* المساعد */
 #asBox{width:100%;min-height:84px;font-family:inherit;font-size:16px;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);resize:vertical}
 #asEx .exchip{font-size:12.5px;padding:8px 10px}
+
+/* حجم الورقة لتصدير PDF */
+.pdfsizerow{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+.pdfsizerow .pdfpapersel{flex:0 0 auto;min-width:96px;padding:8px 6px;font-size:15px;font-weight:700;text-align:center;border:1.5px solid #e0d3b8;border-radius:9px;background:#fff;font-family:inherit;color:var(--ink)}
+.pdfsizerow .pdfsizelab{flex:1;font-size:13px;font-weight:600;color:#6b5b47;text-align:right}
+
+.pdfrow-lab{font-size:13px;font-weight:700;color:#6b5b47;text-align:right;margin:10px 2px 4px}
+.pdfseg{width:100%}
+.pdfseg button{flex:1}
